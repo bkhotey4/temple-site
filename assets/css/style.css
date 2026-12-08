@@ -76,7 +76,9 @@ img { max-width: 100%; }
 .status-banner.postponed b { color: #a84300; }
 .status-banner p { margin: 6px 0 0; }
 .badge.demo { background: #e3ecff; color: #1f4fa8; }
-@keyframes pulse { 50% { opacity: .65; } }
+/* 閃爍改用外圈光暈，不讓文字變淡（文字對比要夠，長輩才看得清楚） */
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(229, 57, 53, .25); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* 大按鈕 */
 .btn-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
@@ -85,7 +87,7 @@ img { max-width: 100%; }
   min-height: 54px; padding: 10px; border-radius: 14px; border: 0; cursor: pointer;
   font-size: 1.05rem; font-weight: 700; text-decoration: none; color: #fff; background: var(--brand);
 }
-.btn.line { background: #06c755; }
+.btn.line { background: #047a35; }   /* LINE 綠加深，白字才看得清楚（對比 ≥ 4.5） */
 .btn.ghost { background: #fff; color: var(--brand); border: 2px solid var(--brand); }
 .btn.small { min-height: 42px; font-size: .95rem; padding: 6px 12px; }
 
@@ -112,10 +114,10 @@ img { max-width: 100%; }
 .timeline li.current .dot { background: var(--brand); border-color: var(--brand); color: #fff; }
 .timeline li.next .dot { border-color: var(--brand); color: var(--brand); }
 .timeline .time { font-size: 1.15rem; font-weight: 800; }
-.timeline .time del { color: #999; font-weight: 400; font-size: .85rem; margin-left: 6px; }
+.timeline .time del { color: #6b6b6b; font-weight: 400; font-size: .85rem; margin-left: 6px; }
 .timeline .name { font-size: 1.1rem; font-weight: 700; }
 .timeline .note { color: var(--muted); font-size: .95rem; }
-.timeline .tag { font-size: .75rem; padding: 1px 8px; border-radius: 99px; background: var(--bg); margin-left: 6px; }
+.timeline .tag { color: #5f5a52; font-size: .75rem; padding: 1px 8px; border-radius: 99px; background: var(--bg); margin-left: 6px; }
 .timeline a.nav { font-size: .95rem; }
 
 /* 地圖 */
@@ -206,7 +208,7 @@ footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 24
 .countdown b { color: var(--brand); font-size: 1.35rem; margin: 0 2px; }
 .link-btn { background: none; border: 0; color: var(--brand); font-size: 1rem; cursor: pointer; text-decoration: underline; padding: 8px 10px; min-height: 44px; display: inline-flex; align-items: center; font-family: inherit; }
 .map-notice { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,.7); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 1rem; z-index: 5; }
-button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+button:focus-visible, a:focus-visible, [role="button"]:focus-visible, select:focus-visible, summary:focus-visible, .maplibregl-marker:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
 /* ===== 成果頁 ===== */
 .muted { color: var(--muted); }
@@ -295,8 +297,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
   .layout-side .side .map { height: calc(100vh - 220px); min-height: 360px; }
 }
 .medals { display: flex; flex-wrap: wrap; gap: 8px; }
-.medal { background: var(--bg); border: 2px solid var(--line); border-radius: 14px; padding: 6px 10px; text-align: center; min-width: 84px; opacity: .45; }
-.medal.got { opacity: 1; border-color: var(--gold); background: #fff4cc; }
+.medal { background: var(--bg); border: 2px solid var(--line); border-radius: 14px; padding: 6px 10px; text-align: center; min-width: 84px; color: #5f5a52; filter: grayscale(1); }   /* 還沒拿到：灰色但字要看得清楚 */
+.medal.got { filter: none; color: inherit; border-color: var(--gold); background: #fff4cc; }
 .medal b { display: block; font-size: 1.5rem; }
 .route-list { list-style: none; padding: 0; margin: 0; counter-reset: r; }
 .route-list li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
