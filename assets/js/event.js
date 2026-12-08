@@ -100,6 +100,8 @@
         ${"speechSynthesis" in window ? `<button class="btn small" id="btn-speak">🔊 唸給我聽</button>` : ""}
         ${pos.lngLat ? `<button class="btn small ghost" id="btn-findme">📍 在地圖上看</button>` : ""}
       </div>
+      ${pos.before || pos.done ? "" : `<a class="btn small line" style="width:100%;margin-top:8px" target="_blank" rel="noopener"
+        href="${T.lineShareUrl(T.shareUrl(ev, "watch"), `【${ev.temple.name.replace(/（.*?）/, "")} ${ev.title}】${T.timeText(T.now())} 神轎${pos.text.startsWith("在") || pos.text.startsWith("「") ? "" : "："}${pos.text}。${pos.sub}（依時間表推估）`)}">📤 把神轎現在位置傳給家人（LINE）</a>`}
     </section>` : ""}
 
     <section class="card">
@@ -300,6 +302,10 @@
   if (offBtn && localStorage.getItem("offline:" + ev.id)) offBtn.textContent = "✅ 已存離線地圖（再按更新）";
 
   // 給 event-extra.js（提醒、隨香、設施、預警、遠端看）用
+  // 資料有誤／現場狀況回報（Google 表單）
+  if (T.CFG.reportUrl || T.CFG.contactUrl) app.insertAdjacentHTML("beforeend", `<p class="muted report-link" style="text-align:center;margin:18px 0">
+    <a href="${T.esc(T.CFG.reportUrl || T.CFG.contactUrl)}" target="_blank" rel="noopener">✏️ 資料有誤、或現場跟網頁不一樣？告訴我們</a><br><small>（請附上活動名稱：${T.esc(ev.title)}）</small></p>`);
+
   window.__EV = { ev, stops, pos, map, line, legs, delay, multi, url, stopMarkers, palMarker };
   window.dispatchEvent(new Event("ev-ready"));
 
