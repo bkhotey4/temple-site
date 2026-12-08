@@ -191,9 +191,10 @@
     new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).setPopup(new maplibregl.Popup({ offset: 14 }).setHTML(`
       <b>${T.esc(p.name)}</b><br>${p.note ? T.esc(p.note) + "<br>" : ""}<a href="${T.navUrl(p.lat, p.lng)}" target="_blank" rel="noopener">🧭 開導航</a>`)).addTo(map);
   });
+  let palMarker = null;
   if (pos && pos.lngLat) {
     const el = document.createElement("div"); el.className = "marker-palanquin"; el.textContent = "🛕";
-    new maplibregl.Marker({ element: el }).setLngLat(pos.lngLat).setPopup(new maplibregl.Popup({ offset: 24 }).setHTML(`<b>神轎預估位置</b><br>${T.esc(pos.text)}`)).addTo(map);
+    palMarker = new maplibregl.Marker({ element: el }).setLngLat(pos.lngLat).setPopup(new maplibregl.Popup({ offset: 24 }).setHTML(`<b>神轎預估位置</b><br>${T.esc(pos.text)}`)).addTo(map);
     const btn = document.getElementById("btn-findme");
     if (btn) btn.onclick = () => {
       map.flyTo({ center: pos.lngLat, zoom: 16.5, pitch: 60, duration: 1500 });
@@ -241,7 +242,7 @@
   document.getElementById("view-route").onclick = () => fitRoute({ duration: 1000 });
 
   // 給 event-extra.js（提醒、隨香、設施、預警、遠端看）用
-  window.__EV = { ev, stops, pos, map, line, delay, multi, url, stopMarkers };
+  window.__EV = { ev, stops, pos, map, line, delay, multi, url, stopMarkers, palMarker, estimate: () => estimatePosition(stops) };
   window.dispatchEvent(new Event("ev-ready"));
 
   // ===== helpers =====

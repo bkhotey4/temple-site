@@ -346,3 +346,35 @@ select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .src-list li { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
 .src-kind { font-size: .9rem; color: var(--muted); font-weight: 700; }
 .ann-src { font-size: .85rem; font-weight: 400; color: inherit; opacity: .85; }
+
+/* 🧒 小香客（陪伴角色） */
+.xk-marker { position: relative; width: 52px; cursor: pointer; }
+.xk-marker .xk-fig svg { width: 52px; height: 73px; display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+.xk-bubble { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 6px; width: max-content; max-width: 190px;
+  background: #fff; color: var(--ink); border: 2px solid var(--gold); border-radius: 12px; padding: 5px 9px; font-size: 13px; line-height: 1.4;
+  box-shadow: 0 2px 6px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .3s; }
+.xk-bubble.show { opacity: 1; }
+.xk-bubble::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top-color: var(--gold); }
+.xk .xk-leg, .xk .xk-arm { transform-box: fill-box; transform-origin: 50% 0; }
+.xk-walk .xk-leg.l, .xk-walk .xk-arm.r { animation: xk-swing .7s ease-in-out infinite alternate; }
+.xk-walk .xk-leg.r, .xk-walk .xk-arm.l { animation: xk-swing .7s ease-in-out infinite alternate-reverse; }
+.xk-walk .xk-up { animation: xk-bob .35s ease-in-out infinite alternate; }
+.xk .xk-arm.wave { transform: rotate(-150deg); animation: xk-wave .6s ease-in-out infinite alternate; }
+.xk-rest .xk-bottle { animation: xk-sip 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes xk-swing { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+@keyframes xk-bob { to { transform: translateY(-2px); } }
+@keyframes xk-wave { from { transform: rotate(-130deg); } to { transform: rotate(-165deg); } }
+@keyframes xk-sip { 0%, 60%, 100% { transform: rotate(0); } 75% { transform: rotate(-12deg); } }
+.xk-card { border: 2px dashed var(--gold); }
+.xk-hero { display: flex; align-items: center; gap: 12px; }
+.xk-big { flex: none; width: 96px; }
+.xk-big svg { width: 96px; height: 134px; display: block; }
+.xk-say-box { flex: 1; position: relative; background: #fff8e1; border: 2px solid var(--gold); border-radius: 14px; padding: 10px 12px; font-size: 1rem; }
+.xk-say-box::before { content: ""; position: absolute; left: -10px; top: 50%; margin-top: -8px; border: 8px solid transparent; border-right-color: var(--gold); border-left: 0; }
+.xk-stamps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.xk-stamp { width: 34px; height: 34px; border-radius: 50%; border: 2px dashed #c8b89a; color: #a8977a; display: grid; place-items: center; font-weight: 800; font-size: .9rem; }
+.xk-stamp.got { border: 2px solid var(--brand); background: var(--brand); color: #fff; transform: rotate(-8deg); }
+.xk-count { margin: 8px 0 4px; }
+.xk-gear { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: .9rem; color: var(--muted); }
+.xk-gear .on { color: var(--ink); font-weight: 700; }
+.xk-off { text-align: right; margin: -6px 0 8px; }
