@@ -378,3 +378,10 @@ select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .xk-gear { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: .9rem; color: var(--muted); }
 .xk-gear .on { color: var(--ink); font-weight: 700; }
 .xk-off { text-align: right; margin: -6px 0 8px; }
+
+/* 🧧 開春求財參拜路線 */
+.card.caishen { background: linear-gradient(135deg, #fff4e0, #ffe3d6); border: 1px solid #f0c27a; }
+.cr-region { margin: 10px 0; }
+.cr-region > b { display: block; margin-bottom: 4px; color: #8a3b12; }
+.cr-note { display: inline-block; color: #8a3b12; font-size: .95rem; margin: 2px 0; }
+.muted.small { font-size: .85rem; }
