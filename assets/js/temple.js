@@ -19,6 +19,14 @@
   const name = r[F.name], hasXY = r[F.lng] != null, ll = hasXY ? [r[F.lng], r[F.lat]] : null;
   const url = T.baseUrl() + "temple.html?id=" + encodeURIComponent(id);
   document.title = `${name}｜${r[F.county] || ""}${r[F.district] || ""}｜廟會通`;
+  T.seo({
+    canonical: url,
+    description: `${name}（${r[F.county] || ""}${r[F.district] || ""}）${r[F.god] ? "主祀" + r[F.god] + "，" : ""}地址、電話、導航、附近的廟與神明聖誕日。`,
+    jsonld: { "@context": "https://schema.org", "@type": "PlaceOfWorship", name, url,
+      address: r[F.address] ? { "@type": "PostalAddress", streetAddress: r[F.address], addressRegion: r[F.county] || undefined, addressLocality: r[F.district] || undefined, addressCountry: "TW" } : undefined,
+      telephone: r[F.phone] || undefined,
+      geo: hasXY ? { "@type": "GeoCoordinates", latitude: r[F.lat], longitude: r[F.lng] } : undefined }
+  });
   document.getElementById("top-title").textContent = name;
   document.getElementById("back").textContent = "‹ 全台地圖";
 
