@@ -7,8 +7,13 @@
   catch (e) { T.showLoadError(app, e); return; }
 
   const id = T.params.get("id");
-  const ev = data.events.find(x => x.id === id) || data.events[0];
-  if (!ev) { app.innerHTML = `<div class="card">找不到這個活動。</div>`; return; }
+  const ev = data.events.find(x => x.id === id);
+  if (!ev) {
+    app.innerHTML = `<div class="card"><h2>找不到這個活動</h2><p>可能是網址打錯，或活動已經下架了。</p>
+      <div class="btn-row"><a class="btn" href="index.html">🗺️ 看全台廟會活動</a></div></div>`;
+    document.getElementById("footer").innerHTML = "";
+    return;
+  }
   const keepNow = T.params.get("now") ? "?now=" + encodeURIComponent(T.params.get("now")) : "";
   document.getElementById("back").href = "index.html" + keepNow;
 
@@ -22,10 +27,13 @@
   const surl = T.shareUrl(ev);
   const delay = Number(ev.delayMinutes) || 0;
 
-  // 各站調整後時間（延誤分鐘數套用在起駕之後的站）
+  // 各站調整後時間（延誤分鐘數套用在起駕之後的站）。
+  // 多日活動：延誤公告只影響公告當天的站，不會把隔天、後天的行程也往後推
+  const delayDay = ev.delayFrom ? T.shortDate(new Date(ev.delayFrom)) : null;
   const stops = (ev.stops || []).map((s, i) => {
     const orig = new Date(s.eta);
-    const adj = i === 0 ? orig : new Date(orig.getTime() + delay * 60000);
+    const hit = i > 0 && (!delayDay || T.shortDate(orig) === delayDay);
+    const adj = hit ? new Date(orig.getTime() + delay * 60000) : orig;
     return Object.assign({}, s, { i, orig, adj });
   });
   const pos = estimatePosition(stops);
@@ -63,8 +71,8 @@
     <div class="side">
     ${pos ? `<section class="card now-pos">
       <h2>🙏 神轎現在大約在哪？</h2>
-      <div class="big">${pos.text}</div>
-      <div class="sub">${pos.sub}</div>
+      <div class="big">${T.esc(pos.text)}</div>
+      <div class="sub">${T.esc(pos.sub)}</div>
       <div class="progress"><span style="width:${pos.pct}%"></span></div>
       <div class="sub" style="margin-top:6px">依時間表${delay ? `與最新公告（延後 ${delay} 分鐘）` : ""}推估，實際以現場為準。</div>
       <div class="btn-row" style="grid-template-columns:1fr 1fr">
@@ -185,7 +193,7 @@
   });
   if (pos && pos.lngLat) {
     const el = document.createElement("div"); el.className = "marker-palanquin"; el.textContent = "🛕";
-    new maplibregl.Marker({ element: el }).setLngLat(pos.lngLat).setPopup(new maplibregl.Popup({ offset: 24 }).setHTML(`<b>神轎預估位置</b><br>${pos.text}`)).addTo(map);
+    new maplibregl.Marker({ element: el }).setLngLat(pos.lngLat).setPopup(new maplibregl.Popup({ offset: 24 }).setHTML(`<b>神轎預估位置</b><br>${T.esc(pos.text)}`)).addTo(map);
     const btn = document.getElementById("btn-findme");
     if (btn) btn.onclick = () => {
       map.flyTo({ center: pos.lngLat, zoom: 16.5, pitch: 60, duration: 1500 });
@@ -271,15 +279,23 @@
       const d = T.relDays(stops[0].adj);
       return { idx: -1, nextIdx: 0, pct: 0, text: "尚未起駕", sub: `${d > 0 ? d + " 天後，" : "今天 "}${T.timeText(stops[0].adj)} 於「${stops[0].name}」起駕` };
     }
-    if (t > last) return { idx: stops.length, nextIdx: -1, pct: 100, text: "已回駕安座", sub: "感謝大家參與，明年見！" };
+    if (t > last) return { idx: stops.length, nextIdx: -1, pct: 100, text: "已回駕安座", sub: "活動圓滿結束，感謝大家參與！" };
     for (let i = 0; i < stops.length - 1; i++) {
       const a = stops[i], b = stops[i + 1];
       const ta = a.adj.getTime(), tb = b.adj.getTime();
       if (t >= ta && t < tb) {
-        const f = (t - ta) / (tb - ta);
         const pct = Math.round(((t - first) / (last - first)) * 100);
-        const lngLat = [a.lng + (b.lng - a.lng) * f, a.lat + (b.lat - a.lat) * f];
         const mins = Math.round((tb - t) / 60000);
+        // 下一站在隔天以後、而且相隔超過 6 小時（多日活動過夜、駐駕）：神轎停在這一站，不要畫成在路上慢慢走
+        if (tb - ta > 6 * 36e5 && T.shortDate(a.adj) !== T.shortDate(b.adj)) {
+          return {
+            idx: i, nextIdx: i + 1, pct, lngLat: [a.lng, a.lat], atStop: true,
+            text: `在「${a.name}」駐駕／休息中`,
+            sub: `下一個行程「${b.name}」${T.relDays(b.adj) > 0 ? T.shortDate(b.adj) + " " : ""}${T.timeText(b.adj)} 開始`
+          };
+        }
+        const f = (t - ta) / (tb - ta);
+        const lngLat = [a.lng + (b.lng - a.lng) * f, a.lat + (b.lat - a.lat) * f];
         const atStop = (t - ta) < 20 * 60000;
         return {
           idx: i, nextIdx: i + 1, pct, lngLat, atStop,

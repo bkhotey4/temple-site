@@ -5,3 +5,4 @@ Thumbs.db
 .env
 raw/
 __pycache__/
+.source-watch/report.md

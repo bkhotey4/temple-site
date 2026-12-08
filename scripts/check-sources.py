@@ -116,7 +116,8 @@ for ev in events:
                 if re.search(r"管制|封閉|封路|改道|禁止通行|禁行|延後|延期|取消|暫停|改期", l): item["level"] = "warn"
                 auto["items"].append(item); published.append((label, item))
             old["changedAt"] = NOW.isoformat(timespec="minutes")
-        state[url] = {"hash": h, "checkedAt": NOW.isoformat(timespec="minutes"), "changedAt": (old or {}).get("changedAt", ""), "event": ev["id"]}
+        # 不記錄每次的檢查時間：沒變動就不會產生新 commit（每小時檢查時才不會每小時都推一次、重建網站）
+        state[url] = {"hash": h, "changedAt": (old or {}).get("changedAt", ""), "event": ev["id"]}
         open(cache_p, "w", encoding="utf-8", newline="\n").write("\n".join(keys[:3000]))
 
 json.dump(state, open(STATE_P, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1)
@@ -150,4 +151,6 @@ print(f"檢查完成：自動上架 {len(published)}、變動 {len(changed)}、�
 if rep: print("\n".join(rep))
 # 讓 GitHub Actions 知道要不要開 Issue
 if os.environ.get("GITHUB_OUTPUT"):
-    open(os.environ["GITHUB_OUTPUT"], "a").write(f"changed={'true' if (changed or failed) else 'false'}\n")
+    # 每小時檢查時，只有真的有變動才開 Issue；網站打不開（常常只是暫時故障）留到每 3 天那次再一起提醒，避免每小時一張 Issue
+    notify = bool(changed or published or (failed and not soon_only))
+    open(os.environ["GITHUB_OUTPUT"], "a").write(f"changed={'true' if notify else 'false'}\n")

@@ -26,7 +26,7 @@ function parseCSV(t) {
 }
 
 const items = parseCSV(text).map(o => {
-  if (o.time && !/[+Z]/.test(o.time.slice(10))) o.time = o.time.replace(" ", "T") + "+08:00";
+  // 時間原樣保留（試算表可能是 2027/2/21 9:10、下午 1:30 等寫法），網頁讀取時會統一換算成台灣時間
   if (o.delay_minutes === "") delete o.delay_minutes; else if (o.delay_minutes) o.delay_minutes = Number(o.delay_minutes);
   return o;
 });

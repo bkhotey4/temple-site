@@ -7,7 +7,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261208s">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261209a">
   <style>
     body { background: #fff; }
     .poster { max-width: 680px; margin: 20px auto; padding: 32px; border: 12px double var(--brand); text-align: center; }
@@ -28,14 +28,15 @@
   </div>
   <div class="poster" id="poster">載入中…</div>
   <script src="assets/vendor/qrcode.js"></script>
-  <script src="assets/js/config.js?v=20261208s"></script>
-  <script src="assets/js/common.js?v=20261208s"></script>
+  <script src="assets/js/config.js?v=20261209a"></script>
+  <script src="assets/js/common.js?v=20261209a"></script>
   <script>
   (async function () {
     const box = document.getElementById("poster");
     let data;
     try { data = await T.loadData(); } catch (e) { T.showLoadError(box, e); return; }
-    const ev = data.events.find(x => x.id === T.params.get("id")) || data.events[0];
+    const ev = data.events.find(x => x.id === T.params.get("id"));
+    if (!ev) { box.innerHTML = `<h1>找不到這個活動</h1><p><a href="index.html">回全台地圖</a></p>`; return; }
     const s = new Date(ev.start), e = new Date(ev.end);
     const url = T.eventUrl(ev);
     const qr = qrcode(0, "M"); qr.addData(url); qr.make();

@@ -4,6 +4,8 @@
   const app = document.getElementById("app");
   const all = Object.values(T.store.get("visited", {}));
   const n = all.length;
+  // 依參拜日期新到舊排（舊紀錄只有「2026/12/8」這種文字，用文字字串排會把 12 月排在 2 月前面）
+  const when = v => v.ts || Date.parse(String(v.date || "").replace(/\//g, "-")) || 0;
   const counties = [...new Set(all.map(v => v.county).filter(Boolean))];
   const MEDALS = [[1, "🌱", "初次參拜"], [5, "🏮", "五廟巡禮"], [10, "⛩️", "十廟達人"], [30, "🐉", "三十廟"], [100, "👑", "百廟大師"]];
   const C_MEDALS = [[3, "🚗", "跑 3 縣市"], [10, "🗾", "跑 10 縣市"], [22, "🇹🇼", "全台走透透"]];
@@ -24,7 +26,7 @@
     ${n ? `<div class="side"><section class="card"><h2>🗺️ 足跡地圖</h2><div id="map" class="map"></div></section></div>` : ""}
     <section class="card">
       <h2>📒 參拜紀錄</h2>
-      ${n ? `<ul class="temple-list">${all.sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(v => `<li>
+      ${n ? `<ul class="temple-list">${all.sort((a, b) => when(b) - when(a)).map(v => `<li>
         <a href="temple.html?id=${encodeURIComponent(v.id)}"><b>${T.esc(v.name)}</b></a> <span class="badge">${T.esc(v.god || "")}</span><br>
         <span class="muted">${T.esc(v.county || "")}　${T.esc(v.date || "")} 參拜</span></li>`).join("")}</ul>`
       : `<p>還沒有紀錄。到任何一間廟的介紹頁，按「👣 我來過了」就會點亮在這裡。</p>

@@ -33,17 +33,24 @@
   const MONTH = { "正月": 1, "二月": 2, "三月": 3, "四月": 4, "五月": 5, "六月": 6, "七月": 7, "八月": 8, "九月": 9, "十月": 10, "冬月": 11, "十一月": 11, "臘月": 12, "十二月": 12 };
   const fmt = new Intl.DateTimeFormat("zh-TW-u-ca-chinese", { timeZone: "Asia/Taipei", month: "long", day: "numeric" });
 
-  // 從今天起 days 天內，每天換成農曆，對到清單就收進來
+  // 從今天起 days 天內，每天換成農曆，對到清單就收進來。
+  // 日期一律用「台灣當天中午」計算，海外親友的手機（不同時區）也不會差一天
+  const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit" });
   function upcoming(days = 400, from = T.now()) {
     const out = [];
-    const base = new Date(from.toLocaleString("en-US", { timeZone: "Asia/Taipei" }));
-    base.setHours(12, 0, 0, 0);
-    for (let i = 0; i < days; i++) {
-      const d = new Date(base.getTime() + i * 864e5);
+    const [Y, M, D] = ymd.format(from).split("-").map(Number);
+    let prev = null;
+    for (let i = 0; i <= days; i++) {
+      const d = new Date(Date.UTC(Y, M - 1, D + i, 4));   // 台灣中午 12:00
       const p = fmt.formatToParts(d);
       const mon = (p.find(x => x.type === "month") || {}).value || "";
-      if (mon.startsWith("閏")) continue;          // 閏月不重複過節
-      const m = MONTH[mon], day = parseInt((p.find(x => x.type === "day") || {}).value, 10);
+      const m = mon.startsWith("閏") ? 0 : MONTH[mon], day = parseInt((p.find(x => x.type === "day") || {}).value, 10);
+      // 小月沒有三十：前一天是該月最後一天，把「三十」的節日排在那天（例如地藏王菩薩聖誕 7/30）
+      if (prev && prev.m && day === 1 && prev.day === 29 && i > 0) {
+        LIST.filter(f => f.m === prev.m && f.d === 30).forEach(f => out.push(Object.assign({ date: prev.date, days: i - 1 }, f)));
+      }
+      prev = { m, day, date: d };
+      if (i === days || !m) continue;          // 閏月不重複過節
       LIST.filter(f => f.m === m && f.d === day).forEach(f => out.push(Object.assign({ date: d, days: i }, f)));
     }
     return out;

@@ -7,21 +7,23 @@
     try {
       const d = await (await fetch("data/festivals.json")).json();
       const now = T.now();
-      d.items = (d.items || []).map(x => Object.assign(x, { s: new Date(x.start), e: new Date(x.end) }))
+      // 觀光署資料的結束時間常寫成「當天 00:00」，其實是指那一天整天都有活動 → 算到那天 23:59
+      const endOf = v => /T00:00(:00)?/.test(v || "") ? new Date(new Date(v).getTime() + 864e5 - 1000) : new Date(v);
+      d.items = (d.items || []).map(x => Object.assign(x, { s: new Date(x.start), e: x.end && x.end > x.start ? endOf(x.end) : endOf(x.start) }))
         .filter(x => x.e >= now).sort((a, b) => a.s - b.s);
       cache = d;
     } catch (e) { cache = { items: [] }; }
     return cache;
   }
-  const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
+  const md = d => T.shortDate(d);
   function range(x) {
-    const same = x.s.toDateString() === new Date(x.e.getTime() - 1).toDateString();
+    const same = T.shortDate(x.s) === T.shortDate(x.e);
     return same ? T.solarText(x.s) : `${T.solarText(x.s)} ～ ${md(x.e)}`;
   }
   function status(x) {
     const now = T.now();
     if (x.s <= now && now <= x.e) return `<span class="badge live">進行中</span>`;
-    const days = Math.ceil((x.s - now) / 864e5);
+    const days = T.relDays(x.s);
     return days <= 30 ? `<span class="badge soon">${days} 天後</span>` : "";
   }
   function icsOne(x) {

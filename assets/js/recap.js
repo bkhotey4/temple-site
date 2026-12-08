@@ -6,8 +6,13 @@
   try { data = await T.loadData(); }
   catch (e) { T.showLoadError(app, e); return; }
 
-  const ev = data.events.find(x => x.id === T.params.get("id")) || data.events.find(x => x.recap);
-  if (!ev || !ev.recap) { app.innerHTML = `<div class="card">這個活動還沒有成果頁。</div>`; return; }
+  const ev = data.events.find(x => x.id === T.params.get("id"));
+  // 成果頁要廟方確認（published: true）而且活動真的結束了才開放，避免活動前就顯示「圓滿落幕」
+  if (!ev || !ev.recap || !ev.recap.published || T.eventStatus(ev).key !== "done") {
+    app.innerHTML = `<div class="card"><h2>這個活動還沒有成果頁</h2><p>成果頁會在活動結束、廟方整理好照片後開放。</p>
+      <div class="btn-row">${ev ? `<a class="btn" href="event.html?id=${encodeURIComponent(ev.id)}${T.params.get("now") ? "&now=" + encodeURIComponent(T.params.get("now")) : ""}">看活動資訊</a>` : ""}<a class="btn ghost" href="index.html">看全台廟會活動</a></div></div>`;
+    return;
+  }
   const R = ev.recap;
   const keepNow = T.params.get("now") ? "&now=" + encodeURIComponent(T.params.get("now")) : "";
   document.getElementById("back").href = "event.html?id=" + encodeURIComponent(ev.id) + keepNow;

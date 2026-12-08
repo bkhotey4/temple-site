@@ -75,11 +75,12 @@ docs/營運手冊.md       日常操作：新增活動、當天發公告、活�
 - `photos`：照片放在 `assets/photos/廟名/`，填 `src` 和 `caption`（只用廟方提供或同意的照片）
 - `nextEvent`：下次活動預告；`video`：影片連結（選填）
 
-展示用：`recap.html?id=annan-lantern-2027`，或 `event.html?id=annan-lantern-2027&now=2027-02-22T09:00` 看活動結束後的樣子。
+展示用：`recap.html?id=annan-lantern-2027&now=2027-02-22T09:00`（成果頁要活動結束、`published: true` 才會開放），或 `event.html?id=annan-lantern-2027&now=2027-02-22T09:00` 看活動結束後的樣子。
 
 ## 用 Google 試算表更新公告
 
 1. 開一張試算表，第一列欄位：`event_id, time, level, text, delay_minutes`
+   - `time`：公告時間，這些寫法都可以：`2027/2/21 9:10`、`2027/2/21 下午 1:30:00`、`2/21 9:10`、只寫 `9:10`（＝活動開始那天）。**時間還沒到的公告不會顯示**（可以先排好），看不懂的時間那一列會被略過
    - `level`：`info` 一般、`warn` 紅色警示
    - `delay_minutes`：例如 `30`，時間表會自動往後推 30 分鐘
    - 選填 `poi, status`：填供餐點/廁所名稱和狀態（open/busy/soldout/closed），現場志工就能用手機改「供餐中／已發完」

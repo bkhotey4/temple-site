@@ -89,7 +89,7 @@
     if (here) rows = rows.slice().sort((a, b) => T.distM(here, [a.temple.lng, a.temple.lat]) - T.distM(here, [b.temple.lng, b.temple.lat]));
     let pre = "";
     if (cur === "weekend") {
-      const fs = window.Festivals ? Festivals.upcoming(10).filter(f => f.date >= satLocal && f.date < new Date(satLocal.getTime() + 2 * 864e5)) : [];
+      const fs = window.Festivals ? Festivals.upcoming(10).filter(f => f.date >= ws && f.date < we) : [];
       pre = `<div class="card muted">📅 ${satLocal.getMonth() + 1}/${satLocal.getDate()}（六）～ ${new Date(satLocal.getTime() + 864e5).getMonth() + 1}/${new Date(satLocal.getTime() + 864e5).getDate()}（日）
         ${fs.length ? `<br>🎂 這個週末有：${fs.map(f => `<b>${T.esc(f.name)}</b>`).join("、")}` : ""}
         ${rows.length ? "" : "<br>這個週末還沒有收錄的廟會活動。"}</div>`;
