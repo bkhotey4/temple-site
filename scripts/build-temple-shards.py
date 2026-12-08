@@ -62,4 +62,9 @@ for k in range(N):
     json.dump({"updatedAt": D.get("updatedAt"), "fields": D["fields"] + ["osm"], "rows": rs,
                "near": {r[F["id"]]: near[r[F["id"]]] for r in rs if r[F["id"]] in near}},
               open(f"data/t/{k}.json", "w", encoding="utf-8", newline="\n"), ensure_ascii=False, separators=(",", ":"))
-print(f"完成：{len(rows)} 間分成 {N} 檔（data/t/）")
+# 神明聖誕頁只需要「各主神有幾間廟」，不用為了這個下載整份名冊
+from collections import Counter
+gc = Counter((r[F["god"]] or "") for r in D["rows"])
+json.dump({"updatedAt": D.get("updatedAt"), "counts": dict(gc.most_common())},
+          open("data/god-counts.json", "w", encoding="utf-8", newline="\n"), ensure_ascii=False, separators=(",", ":"))
+print(f"完成：{len(rows)} 間分成 {N} 檔（data/t/），主神統計 {len(gc)} 種")

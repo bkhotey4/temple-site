@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261210r">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261210s">
 </head>
 <body>
   <header class="topbar">
@@ -24,10 +24,10 @@
   </header>
   <main class="wrap" id="app"><div class="card">載入中…</div></main>
   <footer><p>聖誕日期採台灣民間常見說法，各廟可能不同，請以各廟公告為準。農曆由瀏覽器自動換算。</p></footer>
-  <script src="assets/js/config.js?v=20261210r"></script>
-  <script src="assets/js/common.js?v=20261210r"></script>
-  <script src="assets/js/festivals.js?v=20261210r"></script>
-  <script src="assets/js/official-fest.js?v=20261210r"></script>
+  <script src="assets/js/config.js?v=20261210s"></script>
+  <script src="assets/js/common.js?v=20261210s"></script>
+  <script src="assets/js/festivals.js?v=20261210s"></script>
+  <script src="assets/js/official-fest.js?v=20261210s"></script>
   <script>
   (async function () {
     T.initFontToggle();
@@ -38,9 +38,15 @@
     const years = (() => { const ys = list3.map(f => T.ymd(f.date)[0]); return ys.length ? `${ys[0]}–${ys[ys.length - 1]}` : ""; })();
     let counts = {};
     try {
-      const D = await (await fetch("data/temples.json")).json();
-      const gi = D.fields.indexOf("god");
-      D.rows.forEach(r => { const g = T.godGroup(r[gi]); counts[g] = (counts[g] || 0) + 1; });
+      // 先用小小的主神統計檔（約 12 KB），沒有才下載整份名冊
+      try {
+        const G = await (await fetch("data/god-counts.json")).json();
+        Object.entries(G.counts).forEach(([god, n]) => { const g = T.godGroup(god); counts[g] = (counts[g] || 0) + n; });
+      } catch (e2) {
+        const D = await (await fetch("data/temples.json")).json();
+        const gi = D.fields.indexOf("god");
+        D.rows.forEach(r => { const g = T.godGroup(r[gi]); counts[g] = (counts[g] || 0) + 1; });
+      }
     } catch (e) {}
     const SKEY = "festSubs";
     let subs = new Set(JSON.parse(localStorage.getItem(SKEY) || "[]"));

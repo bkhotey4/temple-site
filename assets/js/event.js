@@ -275,8 +275,44 @@
     tick(); setInterval(tick, 30000);
   }
 
-  // 活動進行中：每 5 分鐘自動重新整理（拿最新公告與位置），不用手動按
-  if (st.key === "live" && !T.params.get("now")) setTimeout(() => location.reload(), 5 * 60000);
+  // 活動進行中：神轎位置每分鐘在原地更新；每 2 分鐘檢查有沒有新公告、延誤或取消，
+  // 有變動才提示「更新畫面」（不再整頁自動重新整理，看到一半的地圖和捲動位置不會跑掉）
+  const simulated = !!T.params.get("now");
+  if (pos && !pos.before && !pos.done && !simulated) setInterval(() => {
+    const p = T.palanquinAt(stops, legs), card = document.querySelector(".now-pos"); if (!p || !card) return;
+    card.querySelector(".big").textContent = p.text;
+    card.querySelectorAll(".sub")[0].textContent = p.sub;
+    card.querySelector(".progress span").style.width = p.pct + "%";
+    if (window.__EV && __EV.palMarker && p.lngLat) __EV.palMarker.setLngLat(p.lngLat);
+  }, 60000);
+  const fp = e => JSON.stringify([(e.announcements || []).map(a => [a.time, a.text]), e.delayMinutes || 0, e.delayFrom || "", e.status || "", (e.stops || []).map(s => s.eta), e.start, e.end]);
+  const watching = !simulated && (st.key === "live" || (st.key === "soon" && start - T.now() < 864e5));
+  if (watching) {
+    const mine = fp(ev);
+    let hiddenAt = 0, changed = false;
+    const check = async () => {
+      if (changed) return;
+      try {
+        const d = await T.loadData(), e2 = d.events.find(x => x.id === ev.id);
+        if (!e2 || fp(e2) === mine) return;
+        changed = true;
+        const bar = document.createElement("div");
+        bar.className = "update-bar"; bar.setAttribute("role", "status");
+        bar.innerHTML = `📢 有新公告或時間更新　<button class="btn small">更新畫面</button>`;
+        bar.querySelector("button").onclick = () => location.reload();
+        document.body.appendChild(bar);
+        if (document.hidden) hiddenAt = hiddenAt || Date.now();
+      } catch (err) { /* 沒網路就下次再試 */ }
+    };
+    setInterval(check, 2 * 60000);
+    // 手機切回這個頁面時：離開超過 3 分鐘先檢查；已知有變動就直接更新
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (changed) location.reload();
+      else if (hiddenAt && Date.now() - hiddenAt > 3 * 60000) check();
+      hiddenAt = 0;
+    });
+  }
 
   document.getElementById("view-top").onclick = () => MapUtil.topView(map);
   document.getElementById("view-tilt").onclick = () => MapUtil.tiltView(map);
