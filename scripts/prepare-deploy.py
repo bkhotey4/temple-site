@@ -17,7 +17,7 @@ os.chdir(ROOT)
 p = "assets/js/config.js"
 s = open(p, encoding="utf-8").read()
 s = re.sub(r'publicBaseUrl:\s*"[^"]*"', f'publicBaseUrl: "{BASE}"', s)
-open(p, "w", encoding="utf-8").write(s)
+open(p, "w", encoding="utf-8", newline="\n").write(s)
 
 # 2) 分享預覽圖
 OG = f'<meta property="og:image" content="{BASE}/assets/og.png">'
@@ -27,7 +27,7 @@ for f in glob.glob("*.html"):
     h = re.sub(r'\s*<meta property="og:image"[^>]*>', "", h)
     h = re.sub(r'\s*<meta name="twitter:card"[^>]*>', "", h)
     h = h.replace('<meta name="theme-color"', f'{OG}\n  {TW}\n  <meta name="theme-color"', 1)
-    open(f, "w", encoding="utf-8").write(h)
+    open(f, "w", encoding="utf-8", newline="\n").write(h)
 
 # 3) sitemap.xml + robots.txt
 today = date.today().isoformat()
@@ -37,12 +37,12 @@ urls += [f"{BASE}/event.html?id={e['id']}" for e in ev if not e.get("demo")]
 T = json.load(open("data/temples.json", encoding="utf-8"))
 i_id, i_lng = T["fields"].index("id"), T["fields"].index("lng")
 urls += [f"{BASE}/temple.html?id={r[i_id]}" for r in T["rows"] if r[i_lng] is not None]
-with open("sitemap.xml", "w", encoding="utf-8") as fp:
+with open("sitemap.xml", "w", encoding="utf-8", newline="\n") as fp:
     fp.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
     for u in urls:
         fp.write(f"  <url><loc>{escape(u)}</loc><lastmod>{today}</lastmod></url>\n")
     fp.write("</urlset>\n")
-open("robots.txt", "w", encoding="utf-8").write(
+open("robots.txt", "w", encoding="utf-8", newline="\n").write(
     f"User-agent: *\nAllow: /\nDisallow: /builder.html\nDisallow: /footprints.html\n\nSitemap: {BASE}/sitemap.xml\n")
 print(f"完成：網址 {BASE}，sitemap {len(urls)} 個網址")
 

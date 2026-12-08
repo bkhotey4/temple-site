@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /builder.html
+Disallow: /footprints.html
+
+Sitemap: https://bkhotey4.github.io/temple-site/sitemap.xml

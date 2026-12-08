@@ -117,13 +117,13 @@ for ev in events:
                 auto["items"].append(item); published.append((label, item))
             old["changedAt"] = NOW.isoformat(timespec="minutes")
         state[url] = {"hash": h, "checkedAt": NOW.isoformat(timespec="minutes"), "changedAt": (old or {}).get("changedAt", ""), "event": ev["id"]}
-        open(cache_p, "w", encoding="utf-8").write("\n".join(keys[:3000]))
+        open(cache_p, "w", encoding="utf-8", newline="\n").write("\n".join(keys[:3000]))
 
-json.dump(state, open(STATE_P, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+json.dump(state, open(STATE_P, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1)
 # 已結束超過 30 天的活動，自動公告就清掉
 ended = {e["id"] for e in events if datetime.fromisoformat(e["end"]) < NOW - timedelta(days=30)}
 auto["items"] = [a for a in auto["items"] if a["event_id"] not in ended]
-json.dump(auto, open(AUTO_P, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+json.dump(auto, open(AUTO_P, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1)
 rep = []
 if published:
     rep.append(f"## ✅ 已自動上到活動頁：{len(published)} 則\n")
@@ -144,7 +144,7 @@ if manual:
 if failed:
     rep.append("## ⚠️ 打不開的網址（可能網站暫時故障或網址換了）\n")
     rep += [f"- {label}　{url}（{err}）" for label, url, err in failed]
-open(os.path.join(DIR, "report.md"), "w", encoding="utf-8").write(
+open(os.path.join(DIR, "report.md"), "w", encoding="utf-8", newline="\n").write(
     (f"# 官方來源檢查 {NOW:%Y/%m/%d %H:%M}\n\n" + "\n".join(rep) + "\n") if rep else "")
 print(f"檢查完成：自動上架 {len(published)}、變動 {len(changed)}、第一次記錄 {first}、手動 {len(manual)}、打不開 {len(failed)}")
 if rep: print("\n".join(rep))

@@ -89,7 +89,7 @@ def main():
     res = {"source": "交通部觀光署 觀光資訊資料庫－活動", "sourceUrl": "https://data.gov.tw/dataset/7778",
            "license": "政府資料開放授權條款－第1版", "updatedAt": now.isoformat(timespec="minutes"), "items": out}
     p = os.path.join(ROOT, "data", "festivals.json")
-    json.dump(res, open(p, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    json.dump(res, open(p, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, separators=(",", ":"))
     print(f"宮廟／民俗相關、尚未結束：{len(out)} 筆 → data/festivals.json")
     for x in out[:400]: print(" ", x["start"][:10], x["city"], x["name"])
 

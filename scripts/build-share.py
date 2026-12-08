@@ -94,5 +94,5 @@ for ev in events:
 <p><a href="../event.html?id={e(eid)}">{e(title)}：點這裡看活動資訊</a></p>
 </body></html>
 """
-    open(f"s/{eid}.html", "w", encoding="utf-8").write(page)
+    open(f"s/{eid}.html", "w", encoding="utf-8", newline="\n").write(page)
 print(f"完成：{len(events)} 個分享頁" + (f"，{made_img} 張預覽圖" if made_img else "（沒有 Pillow 或中文字型，預覽圖用共用圖）"))
