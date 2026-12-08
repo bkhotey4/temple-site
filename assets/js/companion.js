@@ -37,6 +37,8 @@
 
     let got = (T.store.get(KEY, []) || []).filter(i => i >= 0 && i < stops.length);
     let pos = C.pos;
+    // 神轎位置一律用共用函式（沿道路走的 T.palanquinAt；舊版用 event.js 的 estimate），小香不自己算
+    const estimate = () => T.palanquinAt ? T.palanquinAt(stops, C.legs || (T.routeLegs && T.routeLegs(ev))) : C.estimate();
     let tipIdx = -1, said = "";
 
     // ---------- 卡片 ----------
@@ -58,6 +60,7 @@
     function where(p) {
       if (!p) return null;
       if (p.lngLat) return p.lngLat;
+      if (p.waitAt) return p.waitAt;
       if (p.idx < 0) return [stops[0].lng, stops[0].lat];
       const s = stops[stops.length - 1]; return [s.lng, s.lat];
     }
@@ -228,7 +231,7 @@
 
     // ---------- 跟著神轎移動（網頁開著時每 30 秒更新一次）----------
     function tick() {
-      const np = C.estimate();
+      const np = estimate();
       const changed = !pos || !np || np.idx !== pos.idx || !!np.atStop !== !!pos.atStop || pose(np) !== pose(pos);
       pos = np;
       if (pos && pos.lngLat && C.palMarker) C.palMarker.setLngLat(pos.lngLat);
