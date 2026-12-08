@@ -38,11 +38,11 @@ event.html?id=xxx&mode=watch  外地親友看熱鬧模式
 data/temples.json     政府寺廟名冊（12,433 間）
 data/temples_osm.json 社群資料：OSM 上有、名冊查無的宮廟（約 5,500 處）
 data/festivals.json   全台民俗慶典（交通部觀光署公開資料，scripts/fetch-festivals.py 每 3 天更新）
-data/events.json      活動資料（廟、時間、停駕點、供餐/廁所、交管）
+data/events.json      活動資料（廟、時間、停駕點、供餐/廁所、交管、liveCsv 當天公告試算表）
 data/announcements.json  公告（可由 Google 試算表自動產生）
 assets/js/config.js   網站設定（網址、地圖、試算表網址）
 assets/vendor/        MapLibre 地圖、QR 產生器（已內建，不靠外部 CDN）
-scripts/sync-sheet.mjs   從 Google 試算表抓公告
+scripts/sync-sheet.mjs   把各場活動的公告試算表備份進 data/announcements.json
 .github/workflows/    每 3 天自動更新公告（推上 GitHub 後才生效）
 docs/產品差異化提案.md
 docs/營運手冊.md       日常操作：新增活動、當天發公告、活動後成果
@@ -60,6 +60,7 @@ docs/營運手冊.md       日常操作：新增活動、當天發公告、活�
 - `sources`：`[{kind, name, url}]` 相關官方來源，kind 可填 `district`（公所）`village`（里辦）`police`（警察）`gov`（縣市政府）`temple`（廟方網站）`other`
 - `updatedAt`：資料最後更新時間（產生器會自動填），活動頁用來顯示「多久沒更新」
 - `livePhotos`：`[{time, src, caption}]`，給外地親友看的現場照片
+- `liveCsv`：這場活動當天公告用的 Google 試算表 CSV 網址（見下方「用 Google 試算表更新公告」）
 - `delayMinutes`：整體延後分鐘數（也可以由公告的 `delay_minutes` 自動帶入）
 - `demo`：正式上線時改成 `false` 或刪掉；`credit` 改成「本頁由○○宮委託製作」
 
@@ -77,17 +78,21 @@ docs/營運手冊.md       日常操作：新增活動、當天發公告、活�
 
 展示用：`recap.html?id=annan-lantern-2027&now=2027-02-22T09:00`（成果頁要活動結束、`published: true` 才會開放），或 `event.html?id=annan-lantern-2027&now=2027-02-22T09:00` 看活動結束後的樣子。
 
-## 用 Google 試算表更新公告
+## 用 Google 試算表更新公告（每場活動一張）
 
-1. 開一張試算表，第一列欄位：`event_id, time, level, text, delay_minutes`
+每場活動用**自己的一張試算表**，只把編輯權限給那間廟的人，A 廟不會改到 B 廟的公告（表裡填別場的 `event_id` 也只會算在這場）。
+
+1. 在 `builder.html` 下載「公告試算表範本」，到 Google 試算表「檔案 → 匯入」。第一列欄位：`event_id, time, level, text, delay_minutes, poi, status`（`event_id` 可以空白）
    - `time`：公告時間，這些寫法都可以：`2027/2/21 9:10`、`2027/2/21 下午 1:30:00`、`2/21 9:10`、只寫 `9:10`（＝活動開始那天）。**時間還沒到的公告不會顯示**（可以先排好），看不懂的時間那一列會被略過
    - `level`：`info` 一般、`warn` 紅色警示
-   - `delay_minutes`：例如 `30`，時間表會自動往後推 30 分鐘
+   - `delay_minutes`：例如 `30`，時間表會自動往後推 30 分鐘（只影響公告當天的站）
    - 選填 `poi, status`：填供餐點/廁所名稱和狀態（open/busy/soldout/closed），現場志工就能用手機改「供餐中／已發完」
 2. 檔案 → 共用 → **發布到網路** → 選該工作表、格式 CSV → 複製網址
-3. 二選一：
-   - **當天即時**：貼到 `assets/js/config.js` 的 `liveAnnouncementsCsv`，頁面每次打開都讀最新
-   - **每 3 天自動同步**：推上 GitHub 後，在 repo 的 Settings → Secrets → Actions 新增 `SHEET_CSV_URL`
+3. 把網址填進這場活動的 `liveCsv`（`data/events.json` 該活動裡，或在產生器裡貼上）。之後：
+   - **網頁每次打開都直接讀最新**（Google 發布約 5 分鐘內更新）
+   - **GitHub Actions 每 3 天備份一份**到 `data/announcements.json`，試算表打不開或沒網路時還看得到（重複的公告只會顯示一次）
+
+> 舊做法（全站共用一張表，`config.js` 的 `liveAnnouncementsCsv`、Actions Secret `SHEET_CSV_URL`）還能用，但所有廟要共用編輯權限，不建議。
 
 ## 上線（今晚一起做）
 
