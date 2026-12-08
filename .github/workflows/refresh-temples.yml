@@ -1,0 +1,31 @@
+# 每月更新一次全台寺廟名冊（內政部 全國宗教資訊系統，data.gov.tw dataset 8203）
+# 新資料比舊資料少超過 1 成會自動放棄（避免下載不完整把資料洗掉）；失敗時 GitHub 會寄信通知
+name: Refresh temple registry monthly
+on:
+  schedule:
+    - cron: "30 18 1 * *"   # 台灣時間每月 2 日凌晨 2:30
+  workflow_dispatch: {}
+concurrency: { group: data-update, cancel-in-progress: false }
+permissions:
+  contents: write
+jobs:
+  temples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: 下載內政部寺廟名冊
+        run: |
+          mkdir -p raw
+          curl -fsSL --retry 4 --retry-delay 20 --max-time 300 -A "temple-site-data-sync" \
+            -o raw/temple.xml https://religion.moi.gov.tw/Report/temple.xml
+          ls -la raw/temple.xml
+      - name: 轉成網站資料
+        run: python3 scripts/build-temples.py raw/temple.xml data/temples.json raw/report.txt
+      - name: Commit if changed
+        run: |
+          if [ -z "$(git status --porcelain data/temples.json)" ]; then echo "沒有變更"; exit 0; fi
+          git config user.name "data-bot"
+          git config user.email "data-bot@users.noreply.github.com"
+          git add data/temples.json
+          git commit -m "chore: 每月更新寺廟名冊"
+          git pull --rebase && git push

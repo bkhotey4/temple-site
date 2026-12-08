@@ -20,7 +20,7 @@
   $("temple-count").textContent = `（${regCount.toLocaleString()} 間）`;
   $("osm-count").textContent = osmCount ? `（${osmCount.toLocaleString()} 處）` : "";
   if (!osmCount) $("show-osm").closest("label").hidden = true;
-  $("t-updated").textContent = "名冊共 " + regCount.toLocaleString() + " 筆";
+  $("t-updated").textContent = "名冊共 " + regCount.toLocaleString() + " 筆" + (D.updatedAt ? `，${T.solarText(new Date(D.updatedAt + "T12:00:00+08:00"))} 下載（每月更新）` : "");
   // 標題和搜尋框的數字跟著資料走（資料更新後不用改 HTML）
   const th = document.querySelector("#temple-finder h2"); if (th) th.textContent = `⛩️ 全台寺廟查詢（${regCount.toLocaleString()} 間）`;
   const sq = $("q"); if (sq) sq.placeholder = `🔍 搜尋全台 ${(regCount / 10000).toFixed(1)} 萬間寺廟、地區、神明…`;

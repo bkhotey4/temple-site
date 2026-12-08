@@ -11,12 +11,13 @@
     "資料更新：" + T.solarText(new Date(data.updatedAt)) + "　" + (data.refreshNote || "");
 
   // ---- 地圖 ----
-  const map = MapUtil.createMap("map", { bounds: MapUtil.TW_BOUNDS, pitch: 30, bearing: 0 });
+  const map = MapUtil.createMap("map", { bounds: MapUtil.twBounds(), pitch: 30, bearing: 0 });
   window.HOME_MAP = map;
   window.dispatchEvent(new Event("homemap"));
   document.getElementById("view-top").onclick = () => MapUtil.topView(map);
   document.getElementById("view-tilt").onclick = () => MapUtil.tiltView(map);
   document.getElementById("view-taiwan").onclick = () => MapUtil.taiwanView(map);
+  const vi = document.getElementById("view-islands"); if (vi) vi.onclick = () => MapUtil.islandsView(map);
 
   for (const ev of events) {
     const st = T.eventStatus(ev);

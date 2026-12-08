@@ -312,7 +312,7 @@
   }
 
   // ---------- 地圖 ----------
-  const t0 = S.temple.lat ? { center: [S.temple.lng, S.temple.lat], zoom: 14.5 } : { bounds: MapUtil.TW_BOUNDS };
+  const t0 = S.temple.lat ? { center: [S.temple.lng, S.temple.lat], zoom: 14.5 } : { bounds: MapUtil.twBounds() };
   const map = MapUtil.createMap("map", Object.assign({ pitch: 0, bearing: 0, terrain: false }, t0));
   let markers = [];
   map.on("click", e => {
