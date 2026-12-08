@@ -63,6 +63,11 @@
         const p = (ev.pois || []).find(p => p.name === a.poi);
         if (p) { p.status = a.status; p.statusTime = a.time; }
       });
+      // 整場活動取消／延期：試算表填一行 status（不填 poi），最新一行為準；也可直接在 events.json 寫 status
+      ev.status = evStatus(ev.status) || "";
+      const sRow = mine.filter(a => !a.poi && a.status && evStatus(a.status) !== null).sort((a, b) => new Date(b.time) - new Date(a.time))[0];
+      if (sRow) { ev.status = evStatus(sRow.status); ev.statusTime = sRow.time; if (sRow.text) ev.statusNote = sRow.text; }
+      if (!ev.status) { delete ev.statusNote; }
       const extra = mine.filter(a => a.text);
       ev.announcements = (ev.announcements || []).filter(a => a.time && new Date(a.time) <= t).concat(extra)
         .sort((a, b) => new Date(b.time) - new Date(a.time));
@@ -187,7 +192,17 @@
     return Math.round((day(date) - day(now())) / 86400000);
   }
 
+  // 活動狀態欄位：cancelled（取消）／postponed（延期）／空白（照常）。看不懂的值回傳 null（當成設施狀態或忽略）
+  function evStatus(v) {
+    const s = String(v == null ? "" : v).trim().toLowerCase();
+    if (!s || /^(scheduled|normal|照常|照常舉行|恢復|恢復舉行)$/.test(s)) return "";
+    if (/^(cancel|cancelled|canceled|取消|停辦)$/.test(s)) return "cancelled";
+    if (/^(postpone|postponed|延期|延期舉行|改期)$/.test(s)) return "postponed";
+    return null;
+  }
   function eventStatus(ev) {
+    if (ev.status === "cancelled") return { key: "cancelled", label: "已取消" };
+    if (ev.status === "postponed") return { key: "postponed", label: "延期" };
     const t = now(), s = new Date(ev.start), e = new Date(ev.end);
     if (t < s) {
       const d = relDays(s);

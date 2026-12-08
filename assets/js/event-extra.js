@@ -29,6 +29,9 @@
       return;   // 遠端模式不顯示現場用的功能
     }
 
+    // 活動取消／延期：不提醒、不顯示會合點與現場設施
+    if (ev.status) return;
+
     // ========== 1. 轎到前提醒 ==========
     const KEY = "remind:" + ev.id;
     const saved = JSON.parse(localStorage.getItem(KEY) || "null");

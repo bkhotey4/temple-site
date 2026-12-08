@@ -28,7 +28,7 @@
 
   function run(C) {
     const { ev, stops, map } = C;
-    if (!stops || stops.length < 2) return;
+    if (!stops || stops.length < 2 || ev.status) return;   // 取消／延期時不出現
     const watch = T.params.get("mode") === "watch";
     const simulated = !!T.params.get("now");
     const KEY = "xk:" + ev.id, OFF = "xk:off";
