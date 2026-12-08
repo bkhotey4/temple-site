@@ -42,6 +42,7 @@
         <select id="rm-where">
           ${stops.map((s, i) => `<option value="stop:${i}">${i + 1}. ${T.esc(s.name)}（預計 ${tt(s.adj)}）</option>`).join("")}
           <option value="here">📍 用我現在的位置（找路線上最近的點）</option>
+          <option value="map">🗺️ 在地圖上點一個地方（例如家門口）</option>
         </select></label>
       <label class="field">提早多久提醒？
         <select id="rm-min"><option value="15">15 分鐘前</option><option value="30" selected>30 分鐘前</option><option value="60">1 小時前</option></select></label>
@@ -57,6 +58,7 @@
     if (saved) {
       $("rm-min").value = String(saved.minutes || 30);
       if (saved.type === "stop") $("rm-where").value = "stop:" + saved.idx;
+      else $("rm-where").value = saved.type === "map" ? "map" : "here";
       target = saved;
     } else {
       // 預設選「下一個還沒到的停駕點」
@@ -68,22 +70,22 @@
     function etaFor(t) {
       if (!t) return null;
       if (t.type === "stop") { const s = stops[t.idx]; return s ? { time: s.adj, label: s.name } : null; }
-      // 自己的位置：投影到路線（停駕點連線）上，按比例內插時間
-      let best = null;
-      for (let i = 0; i < stops.length - 1; i++) {
-        const a = [stops[i].lng, stops[i].lat], b = [stops[i + 1].lng, stops[i + 1].lat];
-        const k = Math.cos(t.lat * Math.PI / 180);
-        const ax = a[0] * k, ay = a[1], bx = b[0] * k, by = b[1], px = t.lng * k, py = t.lat;
-        const L = (bx - ax) ** 2 + (by - ay) ** 2;
-        const f = L ? Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / L)) : 0;
-        const q = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
-        const d = T.distM([t.lng, t.lat], q);
-        if (!best || d < best.d) best = { d, i, f, q };
-      }
+      // 自己選的地點：投影到沿道路的路線上，用和神轎位置相同的算法推估經過時間
+      const best = T.passTimeAt(stops, C.legs, [t.lng, t.lat]);
       if (!best) return null;
-      const ta = stops[best.i].adj.getTime(), tb = stops[best.i + 1].adj.getTime();
-      return { time: new Date(ta + (tb - ta) * best.f), label: `你附近的路段（距離約 ${T.distText(best.d)}，介於「${stops[best.i].name}」和「${stops[best.i + 1].name}」之間）`, far: best.d > 1500 };
+      const where = t.type === "map" ? "你在地圖上選的地方" : "你附近的路段";
+      return { time: best.time, label: `${where}（離路線約 ${T.distText(best.d)}，介於「${stops[best.i].name}」和「${stops[best.i + 1].name}」之間）`, far: best.d > 1500 };
     }
+
+    // 自己選的等待地點在地圖上標一個 🏠
+    let mine = null;
+    function showMine() {
+      if (mine) { mine.remove(); mine = null; }
+      if (!target || target.type === "stop" || !map || !window.maplibregl) return;
+      const el = document.createElement("div"); el.className = "marker-poi"; el.textContent = "🏠"; el.title = "我要等的地方";
+      mine = new maplibregl.Marker({ element: el }).setLngLat([target.lng, target.lat]).addTo(map);
+    }
+    showMine();
 
     function showEta() {
       const e = etaFor(target), m = Number($("rm-min").value);
@@ -112,9 +114,20 @@
         $("rm-eta").textContent = "定位中…";
         navigator.geolocation.getCurrentPosition(p => {
           target = { type: "point", lng: p.coords.longitude, lat: p.coords.latitude };
-          showEta(); save();
+          showMine(); showEta(); save();
         }, () => { $("rm-eta").textContent = "無法取得位置，請改選一個停駕點。"; }, { enableHighAccuracy: true, timeout: 10000 });
-      } else { target = { type: "stop", idx: Number(v.split(":")[1]) }; showEta(); save(); }
+      } else if (v === "map") {
+        $("rm-eta").innerHTML = "👆 請在上面的路線地圖點一下你要等的地方…";
+        const mapEl = document.getElementById("map");
+        if (mapEl) mapEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        map.getCanvas().style.cursor = "crosshair";
+        map.once("click", e => {
+          map.getCanvas().style.cursor = "";
+          target = { type: "map", lng: +e.lngLat.lng.toFixed(5), lat: +e.lngLat.lat.toFixed(5) };
+          showMine(); showEta(); save();
+          $("ex-remind").scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      } else { target = { type: "stop", idx: Number(v.split(":")[1]) }; showMine(); showEta(); save(); }
     };
     function save(extra) {
       const e = etaFor(target); if (!e) return;

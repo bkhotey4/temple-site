@@ -393,6 +393,36 @@
     return null;
   }
 
+  // 反過來算：神轎大約幾點經過某個地點（沿道路路線找最近的點，時間算法和 palanquinAt 一致）
+  // 回傳 { time, d（離路線公尺）, i（第幾段）, f（該段比例）, q（路線上最近點） }
+  function passTimeAt(stops, legs, lngLat) {
+    if (!stops || stops.length < 2 || !lngLat) return null;
+    const at = s => (s.adj || new Date(s.eta)).getTime();
+    const k = Math.cos(lngLat[1] * Math.PI / 180);
+    let best = null;
+    for (let i = 0; i < stops.length - 1; i++) {
+      const a = stops[i], b = stops[i + 1];
+      const leg = (legs && legs[i]) || [[a.lng, a.lat], [b.lng, b.lat]];
+      const total = pathM(leg) || 1;
+      let acc = 0;
+      for (let j = 0; j < leg.length - 1; j++) {
+        const p = leg[j], q = leg[j + 1], seg = distM(p, q);
+        const ax = p[0] * k, ay = p[1], bx = q[0] * k, by = q[1], px = lngLat[0] * k, py = lngLat[1];
+        const L = (bx - ax) ** 2 + (by - ay) ** 2;
+        const r = L ? Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / L)) : 0;
+        const pt = [p[0] + (q[0] - p[0]) * r, p[1] + (q[1] - p[1]) * r];
+        const d = distM(lngLat, pt);
+        if (!best || d < best.d - 0.5) best = { d, i, f: (acc + seg * r) / total, q: pt };
+        acc += seg;
+      }
+    }
+    const a = stops[best.i], b = stops[best.i + 1], ta = at(a), tb = at(b);
+    // 過夜駐駕段：神轎停在前一站，經過時間就用前一站時間
+    if (tb - ta > 6 * 36e5 && shortDate(new Date(ta)) !== shortDate(new Date(tb))) return Object.assign(best, { time: new Date(ta) });
+    const dwell = Math.min(20 * 60000, (tb - ta) * 0.3);
+    return Object.assign(best, { time: new Date(best.f <= 0 ? ta : ta + dwell + best.f * (tb - ta - dwell)) });
+  }
+
   // ---- 行事曆檔（.ics）：手機行事曆會自己提醒，網頁關掉也有效 ----
   // items: [{uid, start: Date, end?: Date, allDay?: bool, title, desc?, location?, url?, alarms?: [提前分鐘數]}]
   function ics(items, calName) {
@@ -459,7 +489,7 @@
     document.body.prepend(b);
   });
 
-  window.T = { store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
+  window.T = { passTimeAt, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
     routeLegs, routeLine, pathM, pointAlong, palanquinAt,
     baseUrl, eventUrl, shareUrl, seo, annSrc, lineShareUrl, navUrl, esc, initFontToggle, showLoadError, params };
 })();
