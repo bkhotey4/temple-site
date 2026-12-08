@@ -108,6 +108,7 @@
         <button class="btn small ghost" id="view-top">⬇️ 俯視</button>
         <button class="btn small ghost" id="view-tilt">🏔️ 傾斜 3D</button>
         <button class="btn small ghost" id="view-route">🔁 看整條路線</button>
+        ${"serviceWorker" in navigator ? `<button class="btn small ghost" id="save-offline">📥 存離線地圖</button>` : ""}
       </div>
       <div id="map" class="map"></div>
       <div class="legend">
@@ -262,6 +263,41 @@
   document.getElementById("view-top").onclick = () => MapUtil.topView(map);
   document.getElementById("view-tilt").onclick = () => MapUtil.tiltView(map);
   document.getElementById("view-route").onclick = () => fitRoute({ duration: 1000 });
+
+  // ---- 存離線地圖：遶境現場人多常常沒訊號，事先把路線附近的地圖存進手機 ----
+  const offBtn = document.getElementById("save-offline");
+  if (offBtn) offBtn.onclick = async () => {
+    if (!navigator.serviceWorker.controller) { T.toast("這個瀏覽器還沒準備好離線功能，重新整理一次再試"); return; }
+    const pts = stops.map(s => [s.lng, s.lat]).concat((ev.pois || []).map(p => [p.lng, p.lat]), legs.flat()).filter(p => p && p[0] != null);
+    if (!pts.length) return;
+    const pad = 0.006;   // 路線外圍多存約 600 公尺
+    const W = Math.min(...pts.map(p => p[0])) - pad, E = Math.max(...pts.map(p => p[0])) + pad;
+    const S = Math.min(...pts.map(p => p[1])) - pad, N = Math.max(...pts.map(p => p[1])) + pad;
+    const tx = (lng, z) => Math.floor((lng + 180) / 360 * 2 ** z);
+    const ty = (lat, z) => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z); };
+    const urls = [];
+    const style = map.getStyle();
+    for (const [id, src] of Object.entries(style.sources || {})) {
+      const live = map.getSource(id);
+      const tpl = (live && live.tiles) || src.tiles;
+      if (!tpl || !tpl.length || !/^(vector|raster|raster-dem)$/.test(src.type)) continue;
+      const maxz = Math.min((live && live.maxzoom) || src.maxzoom || 14, 15), minz = Math.max(10, maxz - 4);
+      for (let z = minz; z <= maxz; z++)
+        for (let x = tx(W, z); x <= tx(E, z); x++)
+          for (let y = ty(N, z); y <= ty(S, z); y++) urls.push(tpl[0].replace("{z}", z).replace("{x}", x).replace("{y}", y));
+    }
+    if (style.sprite) { const sp = typeof style.sprite === "string" ? style.sprite : (style.sprite[0] || {}).url; if (sp) ["", "@2x"].forEach(r => [".json", ".png"].forEach(x => urls.push(sp + r + x))); }
+    const list = [...new Set(urls)].slice(0, 1200);
+    offBtn.disabled = true;
+    let done = 0, fail = 0;
+    const next = async () => { while (list.length) { const u = list.shift(); try { const r = await fetch(u, { mode: "cors" }); if (!r.ok) fail++; } catch (e) { fail++; } done++; offBtn.textContent = `📥 下載中 ${done}…`; } };
+    await Promise.all([next(), next(), next(), next()]);
+    offBtn.disabled = false;
+    offBtn.textContent = fail && fail === done ? "📥 存離線地圖" : "✅ 已存離線地圖";
+    T.toast(fail === done ? "下載失敗，請確認有網路再試一次" : `已存好路線附近的地圖（${done - fail} 張），沒訊號也能看路線。這一頁也已經存在手機裡`);
+    try { localStorage.setItem("offline:" + ev.id, new Date().toISOString()); } catch (e) {}
+  };
+  if (offBtn && localStorage.getItem("offline:" + ev.id)) offBtn.textContent = "✅ 已存離線地圖（再按更新）";
 
   // 給 event-extra.js（提醒、隨香、設施、預警、遠端看）用
   window.__EV = { ev, stops, pos, map, line, legs, delay, multi, url, stopMarkers, palMarker };
