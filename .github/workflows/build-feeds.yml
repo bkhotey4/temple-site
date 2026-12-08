@@ -1,0 +1,24 @@
+# 活動資料（events.json）或公告有變動時，重新產生可訂閱的廟會行事曆 feeds/*.ics
+name: Build calendar feeds
+on:
+  push:
+    branches: [main]
+    paths: ["data/events.json", "data/announcements.json", "scripts/build-feeds.py"]
+  workflow_dispatch: {}
+concurrency: { group: data-update, cancel-in-progress: false }
+permissions:
+  contents: write
+jobs:
+  feeds:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 scripts/build-feeds.py
+      - name: Commit if changed
+        run: |
+          if [ -z "$(git status --porcelain feeds)" ]; then echo "沒有變更"; exit 0; fi
+          git config user.name "data-bot"
+          git config user.email "data-bot@users.noreply.github.com"
+          git add feeds/
+          git commit -m "chore: 更新廟會行事曆訂閱檔"
+          git pull --rebase && git push

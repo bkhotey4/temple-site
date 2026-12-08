@@ -34,11 +34,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh issue create --title "官方來源檢查紀錄：有新公告或變動（$(TZ=Asia/Taipei date "+%m/%d")）" --body-file .source-watch/report.md
+      - name: 更新可訂閱的廟會行事曆（feeds/*.ics）
+        run: python3 scripts/build-feeds.py
+        continue-on-error: true
       - name: Commit if changed
         run: |
-          if [ -z "$(git status --porcelain data .source-watch)" ]; then echo "沒有變更"; exit 0; fi
+          if [ -z "$(git status --porcelain data .source-watch feeds)" ]; then echo "沒有變更"; exit 0; fi
           git config user.name "data-bot"
           git config user.email "data-bot@users.noreply.github.com"
-          git add data/ .source-watch/
+          git add data/ .source-watch/ feeds/
           git commit -m "chore: 自動更新公告資料"
           git pull --rebase && git push
