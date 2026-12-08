@@ -220,7 +220,7 @@
   function eventUrl(ev) { return baseUrl() + "event.html?id=" + encodeURIComponent(ev.id); }
   // 分享用網址：上線後走 s/活動id.html（LINE/FB 預覽卡會顯示活動名稱和圖片），本機則直接用活動頁
   function shareUrl(ev, page) {
-    if (!CFG.publicBaseUrl || ev.demo || params.get("draft")) return page === "recap" ? baseUrl() + "recap.html?id=" + encodeURIComponent(ev.id) : eventUrl(ev);
+    if (!CFG.publicBaseUrl || ev.demo || params.get("draft")) return page === "recap" ? baseUrl() + "recap.html?id=" + encodeURIComponent(ev.id) : eventUrl(ev) + (page === "watch" ? "&mode=watch" : "");
     return baseUrl() + "s/" + encodeURIComponent(ev.id) + ".html" + (page === "recap" ? "?to=recap" : page === "watch" ? "?mode=watch" : "");
   }
   // 自動擷取的公告：標明來源和「以原文為準」
