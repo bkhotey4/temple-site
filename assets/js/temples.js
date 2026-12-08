@@ -1,10 +1,14 @@
 /* 全台寺廟圖層與查詢（資料：內政部寺廟開放資料，約 1.2 萬筆） */
 (async function () {
+  // 兩份寺廟資料一開始就同時下載，不用等地圖載完、也不用一份等一份
+  const pReg = fetch("data/temples.json").then(r => r.json());
+  const pOsm = fetch("data/temples_osm.json").then(r => r.json());
+  pOsm.catch(() => {});
   const map = window.HOME_MAP || await new Promise(r => window.addEventListener("homemap", () => r(window.HOME_MAP), { once: true }));
   const $ = id => document.getElementById(id);
   let D;
   try {
-    D = await (await fetch("data/temples.json")).json();
+    D = await pReg;
   } catch (e) { $("t-summary").textContent = "寺廟資料讀取失敗。"; return; }
 
   const F = {}; D.fields.forEach((f, i) => (F[f] = i));
@@ -13,7 +17,7 @@
   // 社群資料（OpenStreetMap 上有、政府名冊沒有的宮廟／神壇），欄位格式相同
   let osmCount = 0;
   try {
-    const O = await (await fetch("data/temples_osm.json")).json();
+    const O = await pOsm;
     O.rows.forEach(r => { r.osm = true; rows.push(r); });
     osmCount = O.rows.length;
   } catch (e) { console.warn("沒有社群資料", e); }
