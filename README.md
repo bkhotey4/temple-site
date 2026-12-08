@@ -43,7 +43,7 @@ data/announcements.json  公告（可由 Google 試算表自動產生）
 assets/js/config.js   網站設定（網址、地圖、試算表網址）
 assets/vendor/        MapLibre 地圖、QR 產生器（已內建，不靠外部 CDN）
 scripts/sync-sheet.mjs   把各場活動的公告試算表備份進 data/announcements.json
-.github/workflows/    每 3 天自動更新公告（推上 GitHub 後才生效）
+.github/workflows/    每 3 天更新公告與慶典、活動前每小時檢查官方來源、每月更新寺廟名冊（refresh-temples.yml）
 docs/產品差異化提案.md
 docs/營運手冊.md       日常操作：新增活動、當天發公告、活動後成果
 ```

@@ -6,7 +6,7 @@
   <title>廟方介紹傳單（A4）｜廟會通</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261209b">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261209c">
   <style>
     body { background: #ddd; }
     .sheet { width: 210mm; height: 297mm; overflow: hidden; margin: 16px auto; background: #fff; padding: 12mm 14mm 9mm; box-sizing: border-box; font-size: 15px; line-height: 1.55; color: #1d1b1a; display: flex; flex-direction: column; }
@@ -99,8 +99,8 @@
     </div>
   </div>
   <script src="assets/vendor/qrcode.js"></script>
-  <script src="assets/js/config.js?v=20261209b"></script>
-  <script src="assets/js/common.js?v=20261209b"></script>
+  <script src="assets/js/config.js?v=20261209c"></script>
+  <script src="assets/js/common.js?v=20261209c"></script>
   <script>
     const qr = (id, url) => { const q = qrcode(0, "M"); q.addData(url); q.make(); document.getElementById(id).src = q.createDataURL(8, 1); };
     qr("qr-demo", T.baseUrl() + "event.html?id=annan-lantern-2027");

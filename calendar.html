@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261209b">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261209c">
 </head>
 <body>
   <header class="topbar">
@@ -24,15 +24,18 @@
   </header>
   <main class="wrap" id="app"><div class="card">載入中…</div></main>
   <footer><p>聖誕日期採台灣民間常見說法，各廟可能不同，請以各廟公告為準。農曆由瀏覽器自動換算。</p></footer>
-  <script src="assets/js/config.js?v=20261209b"></script>
-  <script src="assets/js/common.js?v=20261209b"></script>
-  <script src="assets/js/festivals.js?v=20261209b"></script>
-  <script src="assets/js/official-fest.js?v=20261209b"></script>
+  <script src="assets/js/config.js?v=20261209c"></script>
+  <script src="assets/js/common.js?v=20261209c"></script>
+  <script src="assets/js/festivals.js?v=20261209c"></script>
+  <script src="assets/js/official-fest.js?v=20261209c"></script>
   <script>
   (async function () {
     T.initFontToggle();
     const app = document.getElementById("app");
     const list = Festivals.upcoming(370);
+    // 行事曆檔一次加未來 3 年（農曆節日沒辦法設「每年重複」，所以直接把 3 年的日子都放進去）
+    const list3 = Festivals.upcoming(3 * 365 + 5);
+    const years = (() => { const ys = list3.map(f => T.ymd(f.date)[0]); return ys.length ? `${ys[0]}–${ys[ys.length - 1]}` : ""; })();
     let counts = {};
     try {
       const D = await (await fetch("data/temples.json")).json();
@@ -48,15 +51,16 @@
 
     function render() {
       const view = subs.size ? list.filter(f => subs.has(f.god)) : list;
+      const view3 = subs.size ? list3.filter(f => subs.has(f.god)) : list3;
       const byMonth = {};
       view.forEach(f => { const [yy, mm] = T.ymd(f.date); const k = yy + "年" + mm + "月"; (byMonth[k] = byMonth[k] || []).push(f); });
       const next = view[0];
       app.innerHTML = `<section class="card">
           <h2>🔔 我想追的神明</h2>
-          <p class="muted">選好之後按「加入手機行事曆」，聖誕前 7 天和前 1 天手機會提醒你。不用註冊、不留資料。</p>
+          <p class="muted">選好之後按「加入手機行事曆」，聖誕前 7 天和前 1 天手機會提醒你（一次加入 ${years} 三年份）。不用註冊、不留資料。</p>
           <div class="filters wrap-chips">${gods.map(g => `<button class="chip${subs.has(g) ? " on" : ""}" data-g="${T.esc(g)}">${T.esc(g)}</button>`).join("")}</div>
           <div class="btn-row">
-            <button class="btn" id="sub-ics">📅 加入手機行事曆（${view.length} 個日子）</button>
+            <button class="btn" id="sub-ics">📅 加入手機行事曆（3 年 ${view3.length} 個日子）</button>
             <button class="btn ghost" id="sub-clear">${subs.size ? "清除選擇（看全部）" : "目前顯示全部"}</button>
           </div>
         </section>` + (next ? `<section class="card hero">
@@ -85,10 +89,10 @@
         localStorage.setItem(SKEY, JSON.stringify([...subs])); render();
       });
       document.getElementById("sub-clear").onclick = () => { subs.clear(); localStorage.setItem(SKEY, "[]"); render(); };
-      document.getElementById("sub-ics").onclick = () => T.download(icsOf(view), "神明聖誕提醒.ics");
+      document.getElementById("sub-ics").onclick = () => T.download(icsOf(view3), "神明聖誕提醒.ics");
       app.querySelectorAll("[data-one]").forEach(b => b.onclick = () => {
         const f = list[Number(b.dataset.one)];
-        T.download(icsOf([f]), `${f.name}.ics`);
+        T.download(icsOf(list3.filter(x => x.m === f.m && x.d === f.d && x.name === f.name)), `${f.name}.ics`);
       });
     }
     render();

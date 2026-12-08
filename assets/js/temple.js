@@ -87,7 +87,7 @@
       </table>
       <p class="muted" style="font-size:.85rem">資料來源：${r.osm
         ? '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>（© OpenStreetMap 貢獻者，ODbL）'
-        : '<a href="https://data.gov.tw/dataset/8203" target="_blank" rel="noopener">內政部 全國宗教資訊系統－寺廟（政府資料開放平台）</a>'}。
+        : '<a href="https://data.gov.tw/dataset/8203" target="_blank" rel="noopener">內政部 全國宗教資訊系統－寺廟（政府資料開放平台）</a>' + (D.updatedAt ? `，${T.shortDate(new Date(D.updatedAt + "T12:00:00+08:00"))} 下載` : "")}。
         本頁整理自公開資料，<b>不是廟方官方網頁</b>；資料有誤請以廟方為準。</p>
     </section>
 
@@ -134,8 +134,10 @@
     if (fs.length) {
       const f = fs[0];
       document.getElementById("fest-remind").innerHTML = `<div class="eta-box">🎂 這間廟的主神 <b>${T.esc(g)}</b>：下一個重要日子是「${T.esc(f.name)}」<b>${T.solarText(f.date)}</b>（${T.lunar(f.date).text}，還有 ${f.days} 天）
-        <br><button class="btn small" id="btn-fest" style="margin-top:6px">📅 提前提醒我</button></div>`;
-      document.getElementById("btn-fest").onclick = () => T.download(T.ics(fs.map(x => ({ uid: `fest-${id}-${x.m}-${x.d}-${T.ymd(x.date)[0]}`, start: x.date, allDay: true,
+        <br><button class="btn small" id="btn-fest" style="margin-top:6px">📅 提前提醒我（未來 3 年）</button></div>`;
+      // 行事曆檔放未來 3 年（農曆節日無法設每年重複）
+      const fs3 = Festivals.upcoming(3 * 365 + 5).filter(x => x.god === g);
+      document.getElementById("btn-fest").onclick = () => T.download(T.ics(fs3.map(x => ({ uid: `fest-${id}-${x.m}-${x.d}-${T.ymd(x.date)[0]}`, start: x.date, allDay: true,
         title: `🙏 ${name}：${x.name}`, desc: `${T.lunar(x.date).text}\n${url}`, location: r[F.address], alarms: [7 * 1440, 1440] })), name + "聖誕"), `${name}_聖誕提醒.ics`);
     }
   }

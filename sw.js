@@ -2,7 +2,7 @@
    - 網頁和 data/：先上網抓最新的，抓不到（或 4 秒沒回應）才用手機裡存的
    - 其他檔案（程式、圖示）：先用手機裡存的，同時在背景更新（下次打開就是新的）
    - 地圖圖磚：看過的區域存起來，最多約 1500 張 */
-const VER = "20261209b";
+const VER = "20261209c";
 const CORE = "tn-core-" + VER, RUN = "tn-run-" + VER, TILES = "tn-tiles";
 const PRECACHE = ["index.html", "event.html", "calendar.html", "guide.html", "temple.html", "404.html",
   "data/events.json", "data/announcements.json", "data/festivals.json",

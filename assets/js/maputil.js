@@ -2,6 +2,10 @@
 (function () {
   const TAIWAN = { center: [120.95, 23.65], zoom: 6.6 };
   const TW_BOUNDS = [[119.3, 21.85], [122.05, 25.35]];  // 台灣本島＋澎湖
+  const TW_ALL = [[118.15, 21.85], [122.05, 26.4]];      // 再加上金門、馬祖
+  const ISLANDS = [[118.15, 23.2], [120.1, 26.4]];       // 金門、馬祖、澎湖
+  // 螢幕夠寬就連金門馬祖一起看；手機直式畫面太窄，金馬另外用「離島」按鈕
+  const twBounds = () => (window.innerWidth >= 700 ? TW_ALL : TW_BOUNDS);
 
   function createMap(container, opts) {
     opts = opts || {};
@@ -66,7 +70,8 @@
 
   function topView(map) { map.easeTo({ pitch: 0, bearing: 0, duration: 900 }); }
   function tiltView(map) { map.easeTo({ pitch: 60, bearing: -20, duration: 900 }); }
-  function taiwanView(map) { map.fitBounds(TW_BOUNDS, { padding: 20, pitch: 30, bearing: 0, duration: 1500 }); }
+  function taiwanView(map) { map.fitBounds(twBounds(), { padding: 20, pitch: 30, bearing: 0, duration: 1500 }); }
+  function islandsView(map) { map.fitBounds(ISLANDS, { padding: 20, pitch: 0, bearing: 0, duration: 1500 }); }
 
   function fitPoints(map, coords, opts) {
     if (!coords.length) return;
@@ -74,5 +79,5 @@
     map.fitBounds(b, Object.assign({ padding: 60, maxZoom: 15.5, pitch: 50, bearing: -15, duration: 0 }, opts));
   }
 
-  window.MapUtil = { createMap, topView, tiltView, taiwanView, fitPoints, onStyle, TAIWAN, TW_BOUNDS };
+  window.MapUtil = { createMap, topView, tiltView, taiwanView, islandsView, fitPoints, onStyle, TAIWAN, TW_BOUNDS, TW_ALL, twBounds };
 })();

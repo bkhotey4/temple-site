@@ -35,7 +35,7 @@
 
   const pts = all.filter(v => v.lng != null);
   if (!pts.length) return;
-  const map = MapUtil.createMap("map", { bounds: MapUtil.TW_BOUNDS, pitch: 30, bearing: 0 });
+  const map = MapUtil.createMap("map", { bounds: MapUtil.twBounds(), pitch: 30, bearing: 0 });
   pts.forEach(v => {
     const el = document.createElement("div"); el.className = "visited-dot"; el.textContent = "🏮";
     new maplibregl.Marker({ element: el }).setLngLat([v.lng, v.lat])

@@ -5,9 +5,14 @@
   let D;
   try { D = await (await fetch("data/temples.json")).json(); } catch (e) { T.showLoadError(app, e); return; }
   const F = {}; D.fields.forEach((f, i) => (F[f] = i));
+  const shared = (T.params.get("r") || "").split(",").map(x => x.trim()).filter(Boolean).slice(0, 30);
+  // 分享來的路線裡有社群資料（osm-…）的廟，才多載社群資料
+  if (shared.some(x => x.startsWith("osm-"))) {
+    try { const O = await (await fetch("data/temples_osm.json")).json(); O.rows.forEach(r => { r.osm = true; D.rows.push(r); }); } catch (e) {}
+  }
   const rows = D.rows.filter(r => r[F.lng] != null).map(r => ({ id: r[F.id], name: r[F.name], god: r[F.god], g: T.godGroup(r[F.god]),
-    county: r[F.county], address: r[F.address], lng: r[F.lng], lat: r[F.lat] }));
-  const countyList = [...new Set(rows.map(r => r.county))].filter(Boolean);
+    county: r[F.county], address: r[F.address], lng: r[F.lng], lat: r[F.lat], osm: !!r.osm }));
+  const countyList = [...new Set(rows.filter(r => !r.osm).map(r => r.county))].filter(Boolean);
   const godCount = {}; rows.forEach(r => (godCount[r.g] = (godCount[r.g] || 0) + 1));
   const godList = Object.entries(godCount).sort((a, b) => b[1] - a[1]).slice(0, 25).map(x => x[0]);
 
@@ -31,7 +36,7 @@
     <section class="card"><p class="muted">在任何一間廟的介紹頁按「⭐ 加入我的參拜路線」，就會出現在「我的路線」。</p>
       <a class="btn ghost" href="guide.html">🙏 第一次拜拜？看拜拜指南</a></section>`;
 
-  const map = MapUtil.createMap("map", { bounds: MapUtil.TW_BOUNDS, pitch: 40, bearing: 0 });
+  const map = MapUtil.createMap("map", { bounds: MapUtil.twBounds(), pitch: 40, bearing: 0 });
   let markers = [];
 
   function order(list, startPt) {
@@ -87,7 +92,7 @@
         ${links.map((u, i) => `<a class="btn" href="${u}" target="_blank" rel="noopener">🧭 Google 導航${links.length > 1 ? `（第 ${i + 1} 段）` : "全程"}</a>`).join("")}
         ${isMine ? `<button class="btn ghost" id="r-opt">🔁 自動排最順的順序</button><button class="btn ghost" id="r-clear">🗑️ 清空路線</button>`
                  : `<button class="btn ghost" id="r-save">⭐ 存成我的路線</button>`}
-        <a class="btn line" href="${T.lineShareUrl(T.baseUrl() + "routes.html", (isMine ? "我的參拜路線" : title) + "：" + list.map(r => r.name).join("→"))}" target="_blank" rel="noopener">分享到 LINE</a>
+        <a class="btn line" href="${T.lineShareUrl(shareLink(list), (isMine ? "我的參拜路線" : title) + "：" + list.map(r => r.name).join("→"))}" target="_blank" rel="noopener">分享到 LINE</a>
       </div>
       ${!isMine && current.length ? `<button class="link-btn" id="r-mine" style="padding:0">← 回到我的路線（${current.length} 間）</button>` : ""}`;
     const q = s => card.querySelector(s);
@@ -95,10 +100,12 @@
     card.querySelectorAll("[data-up]").forEach(b => b.onclick = () => { const i = Number(b.dataset.up); if (i > 0) { [current[i - 1], current[i]] = [current[i], current[i - 1]]; saveMine(); } });
     if (q("#r-opt")) q("#r-opt").onclick = () => { current = order(current); saveMine(); T.toast("已排成最順的順序"); };
     if (q("#r-clear")) q("#r-clear").onclick = () => { if (confirm("確定清空我的路線？")) { current = []; saveMine(); } };
-    if (q("#r-save")) q("#r-save").onclick = () => { current = list.slice(); saveMine(); T.toast("⭐ 已存成我的路線"); };
+    if (q("#r-save")) q("#r-save").onclick = () => { if (current.length && !confirm(`會取代你原本的路線（${current.length} 間），確定嗎？`)) return; current = list.slice(); saveMine(); T.toast("⭐ 已存成我的路線"); };
     if (q("#r-mine")) q("#r-mine").onclick = () => render(current, "", true);
     drawMap(list);
   }
+  // 分享連結帶上路線（廟的編號），朋友打開看到的就是這條路線
+  function shareLink(list) { return T.baseUrl() + "routes.html?r=" + list.map(r => encodeURIComponent(r.id)).join(","); }
   function saveMine() { T.store.set("myRoute", current); render(current, "", true); }
 
   function drawMap(list) {
@@ -121,7 +128,7 @@
 
   document.getElementById("a-go").onclick = () => {
     const c = document.getElementById("a-county").value, g = document.getElementById("a-god").value, n = Number(document.getElementById("a-n").value);
-    const cand = rows.filter(r => r.county === c && (!g || r.g === g));
+    const cand = rows.filter(r => !r.osm && r.county === c && (!g || r.g === g));
     if (cand.length < 2) { T.toast("這個組合的廟太少，換個條件試試"); return; }
     // 找「附近 5 公里內同類廟最多」的那間當起點，挑離它最近的幾間
     let seed = cand[0], best = -1;
@@ -130,6 +137,8 @@
     render(order(pick), `${c}${g ? "・" + g : ""} 參拜路線`, false);
   };
 
-  if (mode === "mine") render(current, "", true);
+  const sharedList = shared.map(id => rows.find(r => String(r.id) === id)).filter(Boolean);
+  if (sharedList.length) render(sharedList, "親友分享的參拜路線", false);
+  else if (mode === "mine") render(current, "", true);
   else document.getElementById("a-go").click();
 })();
