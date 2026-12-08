@@ -393,3 +393,10 @@ select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .cr-region > b { display: block; margin-bottom: 4px; color: #8a3b12; }
 .cr-note { display: inline-block; color: #8a3b12; font-size: .95rem; margin: 2px 0; }
 .muted.small { font-size: .85rem; }
+
+/* 活動當天天氣 */
+.wx-row { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding: 6px 0; border-bottom: 1px dashed #eee; }
+.wx-row:last-child { border-bottom: 0; }
+.wx-ico { font-size: 1.5rem; }
+.wx-tips { margin: 10px 0 6px; padding-left: 1.1em; }
+.wx-tips li { margin: 4px 0; }
