@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261209c">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261210cs">
 </head>
 <body>
   <header class="topbar">
@@ -24,10 +24,10 @@
   </header>
   <main class="wrap" id="app"><div class="card">載入中…</div></main>
   <footer><p>聖誕日期採台灣民間常見說法，各廟可能不同，請以各廟公告為準。農曆由瀏覽器自動換算。</p></footer>
-  <script src="assets/js/config.js?v=20261209c"></script>
-  <script src="assets/js/common.js?v=20261209c"></script>
-  <script src="assets/js/festivals.js?v=20261209c"></script>
-  <script src="assets/js/official-fest.js?v=20261209c"></script>
+  <script src="assets/js/config.js?v=20261210cs"></script>
+  <script src="assets/js/common.js?v=20261210cs"></script>
+  <script src="assets/js/festivals.js?v=20261210cs"></script>
+  <script src="assets/js/official-fest.js?v=20261210cs"></script>
   <script>
   (async function () {
     T.initFontToggle();
@@ -80,6 +80,7 @@
             <div class="fest-body"><b>${T.esc(f.name)}</b>
               <span class="muted">${f.days === 0 ? "今天" : `還有 ${f.days} 天`}</span><br>
               ${counts[f.god] ? `<a href="index.html?god=${encodeURIComponent(f.god)}">全台主祀 ${counts[f.god].toLocaleString()} 間 ›</a>` : ""}
+              ${f.god === "財神" ? `<a href="routes.html?theme=caishen">🧧 開春求財路線 ›</a>` : ""}
               <button class="link-btn" data-one="${list.indexOf(f)}">📅 提醒我</button>
             </div></li>`).join("")}</ul>
         </section>`).join("");

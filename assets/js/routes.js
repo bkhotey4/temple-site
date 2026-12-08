@@ -2,8 +2,11 @@
 (async function () {
   T.initFontToggle();
   const app = document.getElementById("app");
-  let D;
+  let D, CR = null;
+  // 開春求財路線（data/caishen-routes.json）讀不到也不影響其他功能
+  const crP = fetch("data/caishen-routes.json").then(r => r.ok ? r.json() : null).catch(() => null);
   try { D = await (await fetch("data/temples.json")).json(); } catch (e) { T.showLoadError(app, e); return; }
+  CR = await crP;
   const F = {}; D.fields.forEach((f, i) => (F[f] = i));
   const shared = (T.params.get("r") || "").split(",").map(x => x.trim()).filter(Boolean).slice(0, 30);
   // 分享來的路線裡有社群資料（osm-…）的廟，才多載社群資料
@@ -15,11 +18,26 @@
   const countyList = [...new Set(rows.filter(r => !r.osm).map(r => r.county))].filter(Boolean);
   const godCount = {}; rows.forEach(r => (godCount[r.g] = (godCount[r.g] || 0) + 1));
   const godList = Object.entries(godCount).sort((a, b) => b[1] - a[1]).slice(0, 25).map(x => x[0]);
+  if (godCount["財神"] && !godList.includes("財神")) godList.push("財神");
+  const byId = new Map(rows.map(r => [String(r.id), r]));
+  // 只留資料裡找得到、有座標的廟，至少 2 間才算一條路線
+  const crRoutes = ((CR && CR.routes) || []).map(rt => Object.assign({}, rt, {
+    list: rt.stops.map(s => byId.get(String(s.id)) && Object.assign({}, byId.get(String(s.id)), { note: s.note })).filter(Boolean)
+  })).filter(rt => rt.list.length >= 2);
+  const crWanted = T.params.get("cr") || (T.params.get("theme") === "caishen" ? "" : null);
 
   let current = T.store.get("myRoute", []);
   let mode = current.length ? "mine" : "auto";
 
-  app.innerHTML = `
+  app.innerHTML = (crRoutes.length ? `
+    <section class="card caishen" id="caishen">
+      <h2>🧧 ${T.esc(CR.title || "開春求財參拜路線")}</h2>
+      <p class="muted">過年、初五迎財神、開工前，挑一條離你近的路線，一次拜好幾間財神廟。</p>
+      ${[...new Set(crRoutes.map(r => r.region))].map(rg => `<div class="cr-region"><b>${T.esc(rg)}</b>
+        <div class="filters wrap-chips">${crRoutes.filter(r => r.region === rg).map(r => `<button class="chip" data-cr="${T.esc(r.id)}">${T.esc(r.title)}</button>`).join("")}</div></div>`).join("")}
+      ${CR.note ? `<p class="muted small">${T.esc(CR.note)}</p>` : ""}
+      <a class="link-btn" href="calendar.html">📅 初五迎財神、財神聖誕加入手機行事曆 ›</a>
+    </section>` : "") + `
     <section class="card">
       <h2>✨ 幫我排一條參拜路線</h2>
       <p class="muted">選縣市和神明，自動挑出彼此距離近的廟，排成一日路線。</p>
@@ -74,7 +92,10 @@
     return links;
   }
 
-  function render(list, title, isMine) {
+  let curCr = null;   // 目前顯示的開春求財路線（分享時帶 ?cr=）
+  function render(list, title, isMine, cr) {
+    curCr = cr || null;
+    document.querySelectorAll("[data-cr]").forEach(b => b.classList.toggle("on", !!cr && b.dataset.cr === cr.id));
     const card = document.getElementById("route-card");
     if (!list.length) {
       card.innerHTML = `<h2>⭐ 我的路線</h2><p class="muted">還沒有收藏的廟。可以先用上面的「排路線」，或到寺廟介紹頁按「⭐ 加入我的參拜路線」。</p>`;
@@ -82,10 +103,11 @@
     }
     const links = navLinks(list);
     card.innerHTML = `<h2>${isMine ? "⭐ 我的路線" : "✨ " + T.esc(title)}</h2>
+      ${cr && cr.intro ? `<p>${T.esc(cr.intro)}</p>` : ""}
       <p class="muted">${list.length} 間廟・直線距離約 ${totalKm(list).toFixed(1)} 公里</p>
       <ol class="route-list">${list.map((r, i) => `<li><span class="num">${i + 1}</span><div class="grow">
         <a href="temple.html?id=${encodeURIComponent(r.id)}"><b>${T.esc(r.name)}</b></a> <span class="badge">${T.esc(r.god || "")}</span><br>
-        <span class="muted">${T.esc(r.address || r.county || "")}</span>
+        ${r.note ? `<span class="cr-note">${T.esc(r.note)}</span><br>` : ""}<span class="muted">${T.esc(r.address || r.county || "")}</span>
         ${i ? `<br><span class="dist">↑ 距上一間約 ${T.distText(T.distM([list[i - 1].lng, list[i - 1].lat], [r.lng, r.lat]))}</span>` : ""}</div>
         ${isMine ? `<div><button class="link-btn" data-up="${i}" aria-label="往前">⬆️</button><button class="link-btn" data-del="${i}" aria-label="移除">✖️</button></div>` : ""}</li>`).join("")}</ol>
       <div class="btn-row">
@@ -100,12 +122,15 @@
     card.querySelectorAll("[data-up]").forEach(b => b.onclick = () => { const i = Number(b.dataset.up); if (i > 0) { [current[i - 1], current[i]] = [current[i], current[i - 1]]; saveMine(); } });
     if (q("#r-opt")) q("#r-opt").onclick = () => { current = order(current); saveMine(); T.toast("已排成最順的順序"); };
     if (q("#r-clear")) q("#r-clear").onclick = () => { if (confirm("確定清空我的路線？")) { current = []; saveMine(); } };
-    if (q("#r-save")) q("#r-save").onclick = () => { if (current.length && !confirm(`會取代你原本的路線（${current.length} 間），確定嗎？`)) return; current = list.slice(); saveMine(); T.toast("⭐ 已存成我的路線"); };
+    if (q("#r-save")) q("#r-save").onclick = () => { if (current.length && !confirm(`會取代你原本的路線（${current.length} 間），確定嗎？`)) return; current = list.map(r => Object.assign({}, r, { note: undefined })); saveMine(); T.toast("⭐ 已存成我的路線"); };
     if (q("#r-mine")) q("#r-mine").onclick = () => render(current, "", true);
     drawMap(list);
   }
   // 分享連結帶上路線（廟的編號），朋友打開看到的就是這條路線
-  function shareLink(list) { return T.baseUrl() + "routes.html?r=" + list.map(r => encodeURIComponent(r.id)).join(","); }
+  function shareLink(list) {
+    if (curCr) return T.baseUrl() + "routes.html?cr=" + encodeURIComponent(curCr.id);
+    return T.baseUrl() + "routes.html?r=" + list.map(r => encodeURIComponent(r.id)).join(",");
+  }
   function saveMine() { T.store.set("myRoute", current); render(current, "", true); }
 
   function drawMap(list) {
@@ -137,8 +162,16 @@
     render(order(pick), `${c}${g ? "・" + g : ""} 參拜路線`, false);
   };
 
-  const sharedList = shared.map(id => rows.find(r => String(r.id) === id)).filter(Boolean);
+  const showCr = rt => render(rt.list, rt.title, false, rt);
+  document.querySelectorAll("[data-cr]").forEach(b => b.onclick = () => {
+    showCr(crRoutes.find(r => r.id === b.dataset.cr));
+    document.getElementById("route-card").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  const sharedList = shared.map(id => byId.get(id)).filter(Boolean);
+  const crPick = crWanted != null && (crRoutes.find(r => r.id === crWanted) || crRoutes[0]);
   if (sharedList.length) render(sharedList, "親友分享的參拜路線", false);
+  else if (crPick) { showCr(crPick); document.getElementById("caishen").scrollIntoView(); }
   else if (mode === "mine") render(current, "", true);
   else document.getElementById("a-go").click();
 })();
