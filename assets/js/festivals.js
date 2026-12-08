@@ -33,8 +33,6 @@
     { m: 11, d: 17, god: "阿彌陀佛", name: "阿彌陀佛聖誕" },
     { m: 12, d: 16, god: "土地公（福德正神）", name: "尾牙" }
   ];
-  const MONTH = { "正月": 1, "二月": 2, "三月": 3, "四月": 4, "五月": 5, "六月": 6, "七月": 7, "八月": 8, "九月": 9, "十月": 10, "冬月": 11, "十一月": 11, "臘月": 12, "十二月": 12 };
-  const fmt = new Intl.DateTimeFormat("zh-TW-u-ca-chinese", { timeZone: "Asia/Taipei", month: "long", day: "numeric" });
 
   // 從今天起 days 天內，每天換成農曆，對到清單就收進來。
   // 日期一律用「台灣當天中午」計算，海外親友的手機（不同時區）也不會差一天
@@ -45,9 +43,8 @@
     let prev = null;
     for (let i = 0; i <= days; i++) {
       const d = new Date(Date.UTC(Y, M - 1, D + i, 4));   // 台灣中午 12:00
-      const p = fmt.formatToParts(d);
-      const mon = (p.find(x => x.type === "month") || {}).value || "";
-      const m = mon.startsWith("閏") ? 0 : MONTH[mon], day = parseInt((p.find(x => x.type === "day") || {}).value, 10);
+      const lp = T.lunarParts(d);   // 查表（比瀏覽器內建農曆準）
+      const m = lp.leap ? 0 : lp.m, day = lp.day;
       // 小月沒有三十：前一天是該月最後一天，把「三十」的節日排在那天（例如地藏王菩薩聖誕 7/30）
       if (prev && prev.m && day === 1 && prev.day === 29 && i > 0) {
         LIST.filter(f => f.m === prev.m && f.d === 30).forEach(f => out.push(Object.assign({ date: prev.date, days: i - 1 }, f)));

@@ -10,7 +10,7 @@
 1. 雙擊 **`start.bat`**（需要已安裝 Python 或 Node.js）。
 2. 瀏覽器會自動打開 <http://localhost:8080/>。
 3. 想看「遶境當天」的樣子，打開：
-   `http://localhost:8080/event.html?id=annan-lantern-2027&now=2027-02-21T10:15`
+   `http://localhost:8080/event.html?id=annan-lantern-2027&now=2027-02-20T10:15`
    （`now=` 可以模擬任何時間，向廟方展示時很好用）
 
 > 直接雙擊 `index.html` 不行，因為瀏覽器不允許 `file://` 讀取資料檔。
@@ -76,7 +76,7 @@ docs/營運手冊.md       日常操作：新增活動、當天發公告、活�
 - `photos`：照片放在 `assets/photos/廟名/`，填 `src` 和 `caption`（只用廟方提供或同意的照片）
 - `nextEvent`：下次活動預告；`video`：影片連結（選填）
 
-展示用：`recap.html?id=annan-lantern-2027&now=2027-02-22T09:00`（成果頁要活動結束、`published: true` 才會開放），或 `event.html?id=annan-lantern-2027&now=2027-02-22T09:00` 看活動結束後的樣子。
+展示用：`recap.html?id=annan-lantern-2027&now=2027-02-21T09:00`（成果頁要活動結束、`published: true` 才會開放），或 `event.html?id=annan-lantern-2027&now=2027-02-21T09:00` 看活動結束後的樣子。
 
 ## 用 Google 試算表更新公告（每場活動一張）
 
