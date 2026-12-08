@@ -155,7 +155,7 @@
   const el = document.createElement("div"); el.className = "marker-temple"; el.textContent = "⛩️ " + name;
   new maplibregl.Marker({ element: el }).setLngLat(ll).addTo(map);
   near.forEach(o => {
-    const d = document.createElement("div"); d.className = "near-dot";
+    const d = document.createElement("div"); d.className = "near-dot"; d.setAttribute("role", "button"); d.tabIndex = 0;
     new maplibregl.Marker({ element: d }).setLngLat([o.x[F.lng], o.x[F.lat]])
       .setPopup(new maplibregl.Popup({ offset: 10 }).setHTML(`<b>${T.esc(o.x[F.name])}</b><br>${T.distText(o.d)}<br>
         <a href="temple.html?id=${encodeURIComponent(o.x[F.id])}">看介紹頁 ›</a>`)).addTo(map);

@@ -114,7 +114,7 @@
       </div>
       <div id="map" class="map"></div>
       <div class="legend">
-        <i>① 停駕點（點一下可導航）</i><i>🍱 供餐</i><i>🚻 廁所</i><i>🅿️ 停車</i><i>⛑️ 醫護</i><i style="color:#d32f2f">━ ━ 交通管制</i><i style="color:#ef6c00">━ ━ 鞭炮／人潮</i>
+        <i>① 停駕點（點一下可導航）</i><i>🍱 供餐</i><i>🚻 廁所</i><i>🅿️ 停車</i><i>⛑️ 醫護</i><i style="color:#d32f2f">━ ━ 交通管制</i><i style="color:#b34f00">━ ━ 鞭炮／人潮</i>
       </div>
     </section>
 
