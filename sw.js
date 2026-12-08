@@ -1,8 +1,8 @@
 /* 離線功能：廟會現場人多常常沒訊號，看過的頁面、時間表、地圖照樣能打開。
    - 網頁和 data/：先上網抓最新的，抓不到（或 4 秒沒回應）才用手機裡存的
    - 其他檔案（程式、圖示）：先用手機裡存的，同時在背景更新（下次打開就是新的）
-   - 地圖圖磚：看過的區域存起來，最多約 1500 張 */
-const VER = "20261210l";
+   - 地圖圖磚：看過的區域存起來，最多約 3000 張 */
+const VER = "20261210m";
 const CORE = "tn-core-" + VER, RUN = "tn-run-" + VER, TILES = "tn-tiles";
 const PRECACHE = ["index.html", "event.html", "calendar.html", "guide.html", "temple.html", "404.html",
   "data/events.json", "data/announcements.json", "data/festivals.json",
@@ -66,7 +66,7 @@ async function trimTiles() {
   if (trimming) return; trimming = true;
   try {
     const c = await caches.open(TILES); const keys = await c.keys();
-    for (let i = 0; i < keys.length - 1500; i++) await c.delete(keys[i]);
+    for (let i = 0; i < keys.length - 3000; i++) await c.delete(keys[i]);
   } finally { trimming = false; }
 }
 
