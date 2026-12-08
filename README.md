@@ -54,7 +54,7 @@ docs/營運手冊.md       日常操作：新增活動、當天發公告、活�
 
 - `id`：英文小寫＋連字號，例如 `xx-temple-2027-mazu`（會變成網址）
 - `start` / `end`：國曆時間（`+08:00`）。農曆會自動換算
-- `stops`：每站名稱、預計時間 `eta`、座標 `lat`/`lng`、類型 `start | stop | rest | end`；`join: true`＋`joinNote` 標成「適合加入隨香」的點
+- `stops`：每站名稱、預計時間 `eta`、座標 `lat`/`lng`、類型 `start | stop | rest | end`；`join: true`＋`joinNote` 標成「適合加入隨香」的點；`intro`（選填）是小香客到站時說的話
 - `pois`：`food`（供餐）、`toilet`（廁所）、`parking`（停車）、`firstaid`（醫護）；可加 `status`：`open | busy | soldout | closed`
 - `traffic`：管制路段、時間、替代道路、`path` 座標、`source` 警方原始公告連結；加 `kind: "firecracker"`（鞭炮）或 `"crowd"`（人潮）會改顯示在「現場注意」
 - `sources`：`[{kind, name, url}]` 相關官方來源，kind 可填 `district`（公所）`village`（里辦）`police`（警察）`gov`（縣市政府）`temple`（廟方網站）`other`
