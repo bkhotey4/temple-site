@@ -122,6 +122,7 @@
       <ol class="timeline">${stops.map(stopItem).join("")}</ol>
     </section>
 
+    <div id="ex-weather"></div>
     <div id="ex-remind"></div>
     <div id="ex-join"></div>
     <div id="ex-facility"></div>
