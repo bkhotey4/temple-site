@@ -99,6 +99,13 @@ docs/營運手冊.md       日常操作：新增活動、當天發公告、活�
 拿到網址後先跑：`python scripts/prepare-deploy.py https://你的網址`（換網址時再跑一次）。
 廟方傳來的活動資料檔（builder 下載的 .json），貼進 `data/events.json` 的 `events` 陣列即可。
 
+### 遶境路線沿著道路走（legs）
+停駕點之間不是直線，而是沿道路的步行路線，存在每場活動的 `legs`（第 i 站 → 第 i+1 站的座標，頭尾就是兩站座標）。
+- 產生器點完站點會自動向免費的 OSRM 步行路線服務（routing.openstreetmap.de）要路線，下載的資料檔已經含 `legs`。
+- 手動改過站點位置或新增站：跑 `python scripts/build-routes.py`（只算新的或移動過的段；`--force` 全部重算）。每 3 天的自動更新也會跑。
+- 還沒算到的段，網頁會先用直線代替，不會壞掉。活動頁不會即時呼叫路線服務。
+- 神轎位置共用函式：`T.palanquinAt(stops, T.routeLegs(ev), 時間)`，回傳座標、行進方向 `bearing`、文字說明；沿路線取點用 `T.pointAlong(座標陣列, 0～1)`。
+
 
 1. `git init` → 建 GitHub repo → push
 2. GitHub Pages：Settings → Pages → Deploy from branch → `main` / root

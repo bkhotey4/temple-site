@@ -22,6 +22,9 @@ jobs:
       - name: 更新全台民俗慶典（交通部觀光署公開資料）
         run: python3 scripts/fetch-festivals.py
         continue-on-error: true
+      - name: 停駕點之間改成沿道路的步行路線（只算新增或移動過的段）
+        run: python3 scripts/build-routes.py
+        continue-on-error: true
       - name: 檢查各活動的官方來源，新公告自動上架
         id: watch
         run: python3 scripts/check-sources.py
