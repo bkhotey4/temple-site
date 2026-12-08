@@ -12,5 +12,5 @@ window.SITE_CONFIG = {
   // 廟方聯絡你的方式（LINE 官方帳號或表單網址）。有填才會在寺廟頁顯示「免費試做活動頁」按鈕
   contactUrl: "",
   // 「資料有誤／漏掉的廟」回報表單（例如 Google 表單網址）。沒填就用 contactUrl；兩個都沒填就不顯示
-  reportUrl: ""
+  reportUrl: "https://docs.google.com/forms/d/e/1FAIpQLSfIAmjqqp6iDHaciwG0-lb1xMx0sODQIGoG3-L8yGpc1rpzXg/viewform"
 };
