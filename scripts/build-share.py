@@ -28,9 +28,9 @@ def date_text(ev):
 
 # ---- 預覽圖（選用）----
 FONT = None
-for f in ["C:/Windows/Fonts/msjhbd.ttc", "C:/Windows/Fonts/msjh.ttc", "/System/Library/Fonts/PingFang.ttc",
+for f in [os.environ.get("SHARE_FONT", ""), "C:/Windows/Fonts/msjhbd.ttc", "C:/Windows/Fonts/msjh.ttc", "/System/Library/Fonts/PingFang.ttc",
           "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"]:
-    if os.path.exists(f):
+    if f and os.path.exists(f):
         FONT = f; break
 try:
     from PIL import Image, ImageDraw, ImageFont

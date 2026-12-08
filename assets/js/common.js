@@ -136,15 +136,29 @@
     if (n < 30) return "廿" + NUM[n - 20];
     return "三十";
   }
+  // 農曆月首對照表（2025/12～2036/1，依香港天文台資料，與中央氣象署一致）：YYYYMMDD＋農曆月(2位)＋是否閏月。
+  // 瀏覽器內建的農曆（ICU）在朔日接近午夜時會差一天（例如 2027 春節是 2/6，ICU 算成 2/7），所以範圍內一律查表
+  const LUNAR_TABLE = "20251220110,20260119120,20260217010,20260319020,20260417030,20260517040,20260615050,20260714060,20260813070,20260911080,20261010090,20261109100,20261209110,20270108120,20270206010,20270308020,20270407030,20270506040,20270605050,20270704060,20270802070,20270901080,20270930090,20271029100,20271128110,20271228120,20280126010,20280225020,20280326030,20280425040,20280524050,20280623051,20280722060,20280820070,20280919080,20281018090,20281116100,20281216110,20290115120,20290213010,20290315020,20290414030,20290513040,20290612050,20290711060,20290810070,20290908080,20291008090,20291106100,20291205110,20300104120,20300203010,20300304020,20300403030,20300502040,20300601050,20300701060,20300730070,20300829080,20300927090,20301027100,20301125110,20301225120,20310123010,20310221020,20310323030,20310422031,20310521040,20310620050,20310719060,20310818070,20310917080,20311016090,20311115100,20311214110,20320113120,20320211010,20320312020,20320410030,20320509040,20320608050,20320707060,20320806070,20320905080,20321004090,20321103100,20321203110,20330101120,20330131010,20330301020,20330331030,20330429040,20330528050,20330627060,20330726070,20330825080,20330923090,20331023100,20331122110,20331222111,20340120120,20340219010,20340320020,20340419030,20340518040,20340616050,20340716060,20340814070,20340913080,20341012090,20341111100,20341211110,20350109120,20350208010,20350310020,20350408030,20350508040,20350606050,20350705060,20350804070,20350902080,20351001090,20351031100,20351130110,20351229120,20360128010".split(",").map(x => ({ t: Date.UTC(+x.slice(0, 4), +x.slice(4, 6) - 1, +x.slice(6, 8)), m: +x.slice(8, 10), leap: x[10] === "1" }));
+  const MONTH_NAMES = ["", "正月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "冬月", "臘月"];
+  const icuLunar = new Intl.DateTimeFormat("zh-TW-u-ca-chinese", { timeZone: TZ, month: "long", day: "numeric" });
+  // 回傳 { m: 農曆月 1-12, leap: 是否閏月, day: 1-30, month: "正月"/"閏六月" }
+  function lunarParts(date) {
+    const [y, mo, d] = ymd(date), t = Date.UTC(y, mo - 1, d);
+    let lo = 0, hi = LUNAR_TABLE.length - 1;
+    if (t >= LUNAR_TABLE[0].t && t < LUNAR_TABLE[hi].t + 30 * 864e5) {
+      while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (LUNAR_TABLE[mid].t <= t) lo = mid; else hi = mid - 1; }
+      const e = LUNAR_TABLE[lo], day = Math.round((t - e.t) / 864e5) + 1;
+      if (day <= 30) return { m: e.m, leap: e.leap, day, month: (e.leap ? "閏" : "") + MONTH_NAMES[e.m] };
+    }
+    const p = icuLunar.formatToParts(date);
+    const month = (p.find(x => x.type === "month") || {}).value || "";
+    const leap = month.startsWith("閏"), name = month.replace("閏", "");
+    return { m: MONTH_NAMES.indexOf(name), leap, day: parseInt((p.find(x => x.type === "day") || {}).value, 10), month };
+  }
   function lunar(date) {
     try {
-      const parts = new Intl.DateTimeFormat("zh-TW-u-ca-chinese", {
-        timeZone: TZ, year: "numeric", month: "long", day: "numeric"
-      }).formatToParts(date);
-      const get = t => (parts.find(p => p.type === t) || {}).value || "";
-      const m = get("month"); // 例如「正月」「閏六月」
-      const d = parseInt(get("day"), 10);
-      return { year: get("yearName"), month: m, day: lunarDayText(d), text: `農曆${m}${lunarDayText(d)}` };
+      const p = lunarParts(date);
+      return { month: p.month, day: lunarDayText(p.day), text: `農曆${p.month}${lunarDayText(p.day)}` };
     } catch (e) {
       return { text: "" };
     }
@@ -421,7 +435,7 @@
     document.body.prepend(b);
   });
 
-  window.T = { store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, solarText, timeText, shortDate, ymd, relDays, eventStatus,
+  window.T = { store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
     routeLegs, routeLine, pathM, pointAlong, palanquinAt,
     baseUrl, eventUrl, shareUrl, annSrc, lineShareUrl, navUrl, esc, initFontToggle, showLoadError, params };
 })();
