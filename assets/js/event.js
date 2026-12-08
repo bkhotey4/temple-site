@@ -25,7 +25,7 @@
     description: `${T.solarText(new Date(ev.start))} ${ev.temple.name}${ev.title}：時間、路線、停駕點、交通管制。${ev.summary || ""}`,
     jsonld: {
       "@context": "https://schema.org", "@type": "Event", name: ev.title, startDate: ev.start, endDate: ev.end,
-      eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+      eventStatus: "https://schema.org/" + ({ cancelled: "EventCancelled", postponed: "EventPostponed" }[ev.status] || "EventScheduled"), eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
       isAccessibleForFree: true, description: ev.summary || "", url: T.eventUrl(ev),
       image: [T.baseUrl() + "assets/og/" + encodeURIComponent(ev.id) + ".png"],
       location: { "@type": "Place", name: ev.temple.name, address: ev.temple.address || ev.region || "",
@@ -51,7 +51,8 @@
     return Object.assign({}, s, { i, orig, adj });
   });
   const legs = T.routeLegs(ev);              // 沿道路的各段路線（沒算過的段先用直線）
-  const pos = T.palanquinAt(stops, legs);   // 神轎位置：共用函式，其他功能可傳不同時間呼叫
+  const off = st.key === "cancelled" || st.key === "postponed";   // 取消／延期：不推估神轎位置
+  const pos = off ? null : T.palanquinAt(stops, legs);   // 神轎位置：共用函式，其他功能可傳不同時間呼叫
 
   // ---- 公告列 ----
   renderTicker();
@@ -61,6 +62,11 @@
   app.innerHTML = `
     ${(st.key === "done" && ev.recap && ev.recap.published) ? `<a class="card recap-banner" href="recap.html?id=${encodeURIComponent(ev.id)}${T.params.get("now") ? "&now=" + encodeURIComponent(T.params.get("now")) : ""}">
       <span style="font-size:2rem">🎉</span><span><b>活動圓滿落幕！</b><br>看照片與路線回顧 ›</span></a>` : ""}
+    ${off ? `<section class="card status-banner ${st.key}" role="alert">
+      <b>${st.key === "cancelled" ? "⛔ 本次活動已取消" : "⏸️ 本次活動延期，新日期請等廟方公告"}</b>
+      ${ev.statusNote ? `<p>${T.esc(ev.statusNote)}</p>` : ""}
+      <p class="muted">${ev.statusTime ? T.shortDate(new Date(ev.statusTime)) + " " + T.timeText(new Date(ev.statusTime)) + " 公告。" : ""}下面是原本的行程，僅供參考，請勿前往。</p>
+    </section>` : ""}
     <section class="card hero">
       <p class="temple">🏮 ${T.esc(ev.temple.name)}｜主祀 ${T.esc(ev.temple.god || "")}</p>
       <h2>${T.esc(ev.title)}</h2>

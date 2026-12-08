@@ -76,7 +76,7 @@
 
     <section class="card">
       <h2>📅 活動公告</h2>
-      ${myEvents.length ? myEvents.map(ev => `<p><a href="event.html?id=${encodeURIComponent(ev.id)}"><b>${T.esc(ev.title)}</b></a><br>
+      ${myEvents.length ? myEvents.map(ev => `<p><a href="event.html?id=${encodeURIComponent(ev.id)}"><b>${T.esc(ev.title)}</b></a>${ev.status ? ` <span class="badge ${T.eventStatus(ev).key}">${T.eventStatus(ev).label}</span>` : ""}<br>
         <span class="muted">${T.solarText(new Date(ev.start))}　${T.lunar(new Date(ev.start)).text}</span></p>`).join("")
         : `<p class="muted">目前沒有這間廟的活動公告。</p>`}
       <a class="btn ghost" href="for-temples.html">🙋 我是這間廟的廟方，想做活動公告頁</a>

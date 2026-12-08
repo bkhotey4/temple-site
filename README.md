@@ -87,6 +87,7 @@ docs/營運手冊.md       日常操作：新增活動、當天發公告、活�
    - `level`：`info` 一般、`warn` 紅色警示
    - `delay_minutes`：例如 `30`，時間表會自動往後推 30 分鐘（只影響公告當天的站）
    - 選填 `poi, status`：填供餐點/廁所名稱和狀態（open/busy/soldout/closed），現場志工就能用手機改「供餐中／已發完」
+   - 整場取消／延期：`poi` 空白、`status` 填 `取消`／`延期`／`照常`（或 cancelled/postponed/scheduled），最新一列為準。也可直接在 events.json 的活動加 `"status": "cancelled"` 和 `"statusNote"`
 2. 檔案 → 共用 → **發布到網路** → 選該工作表、格式 CSV → 複製網址
 3. 把網址填進這場活動的 `liveCsv`（`data/events.json` 該活動裡，或在產生器裡貼上）。之後：
    - **網頁每次打開都直接讀最新**（Google 發布約 5 分鐘內更新）
