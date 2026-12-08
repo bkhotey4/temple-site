@@ -176,7 +176,23 @@
     if (navigator.share) { try { await navigator.share({ title: ev.title, text, url: surl }); } catch (e) {} }
     else { await navigator.clipboard.writeText(text + "\n" + surl); alertLite("已複製連結，可以貼到 LINE 或臉書"); }
   };
-  document.getElementById("btn-ics").onclick = () => downloadICS();
+  // 加入行事曆：正式活動可以「訂閱」（廟方改時間、取消會自動更新）；範例或還沒產生訂閱檔就下載一次
+  document.getElementById("btn-ics").onclick = async () => {
+    let feeds = null;
+    if (!ev.demo) try { feeds = await (await fetch("feeds/index.json", { cache: "no-cache" })).json(); } catch (e) {}
+    if (!feeds || !(feeds.events || []).includes(ev.id)) return downloadICS();
+    let box = document.getElementById("ics-box");
+    if (box) { box.remove(); return; }
+    const u = T.baseUrl() + "feeds/event/" + encodeURIComponent(ev.id) + ".ics", wc = u.replace(/^https?:/, "webcal:");
+    document.getElementById("btn-ics").closest(".btn-row").insertAdjacentHTML("afterend", `<div class="ics-box" id="ics-box">
+      <p><b>📅 加入行事曆</b>：用「訂閱」的話，廟方之後改時間或取消，你手機裡這一筆也會自動更新。</p>
+      <div class="btn-row">
+        <a class="btn" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(wc)}" target="_blank" rel="noopener">訂閱到 Google 日曆</a>
+        <a class="btn ghost" href="${T.esc(wc)}">訂閱到 iPhone 行事曆</a>
+        <button class="btn ghost" id="ics-once">只下載一次</button>
+      </div></div>`);
+    document.getElementById("ics-once").onclick = () => downloadICS();
+  };
 
   // ---- 地圖 ----
   const line = T.routeLine(legs);

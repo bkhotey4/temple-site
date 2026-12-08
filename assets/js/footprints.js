@@ -31,7 +31,43 @@
         <span class="muted">${T.esc(v.county || "")}　${T.esc(v.date || "")} 參拜</span></li>`).join("")}</ul>`
       : `<p>還沒有紀錄。到任何一間廟的介紹頁，按「👣 我來過了」就會點亮在這裡。</p>
          <p class="muted">小提醒：在首頁按「📍 我附近的廟」，就能找到身邊的廟。</p>`}
+    </section>
+    <section class="card">
+      <h2>💾 換手機也不怕：備份我的資料</h2>
+      <p class="muted">參拜足跡、隨香路線、追的神明、轎到提醒都只存在這支手機。換手機或清除瀏覽器前，先存一個備份檔（可以傳到自己的 LINE「Keep 筆記」或雲端），到新手機再「還原」就好。</p>
+      <div class="btn-row">
+        <button class="btn" id="bk-save">💾 存備份檔</button>
+        <label class="btn ghost" for="bk-file" style="cursor:pointer">📂 從備份檔還原</label>
+      </div>
+      <input type="file" id="bk-file" accept=".json,application/json" hidden>
+      <p class="muted" id="bk-msg" role="status"></p>
     </section>`;
+
+  // ---- 備份／還原（只動本網站自己的資料，不上傳）----
+  const SKIP = /^(lastOnlineData|offline:)/;
+  document.getElementById("bk-save").onclick = () => {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!SKIP.test(k)) data[k] = localStorage.getItem(k); }
+    const d = T.ymd(T.now()).map((x, i) => i ? String(x).padStart(2, "0") : x).join("");
+    T.download(JSON.stringify({ app: "temple-site", version: 1, savedAt: new Date().toISOString(), data }, null, 1), `temple-backup-${d}.json`, "application/json");
+    document.getElementById("bk-msg").textContent = `已存好備份（參拜 ${n} 間）。`;
+  };
+  document.getElementById("bk-file").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const msg = document.getElementById("bk-msg");
+    try {
+      const j = JSON.parse(await f.text());
+      if (j.app !== "temple-site" || !j.data) throw new Error("not ours");
+      // 參拜足跡合併（兩支手機的都留）；其他設定以備份檔為準
+      const mine = T.store.get("visited", {}), theirs = JSON.parse(j.data.visited || "{}");
+      Object.entries(j.data).forEach(([k, v]) => { if (k !== "visited" && !SKIP.test(k) && typeof v === "string") localStorage.setItem(k, v); });
+      const merged = Object.assign({}, theirs, mine);
+      T.store.set("visited", merged);
+      msg.textContent = `✅ 還原完成：參拜足跡共 ${Object.keys(merged).length} 間。重新整理中…`;
+      setTimeout(() => location.reload(), 1200);
+    } catch (err) { msg.textContent = "這不是廟會通的備份檔，請重新選擇。"; }
+    e.target.value = "";
+  };
 
   const pts = all.filter(v => v.lng != null);
   if (!pts.length) return;

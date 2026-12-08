@@ -88,9 +88,13 @@ def write(path, name, evs):
         fp.write("\r\n".join(fold(x) for x in L) + "\r\n")
 
 real = [e for e in events if not e.get("demo") and datetime.fromisoformat(e["end"]) >= now - timedelta(days=30)]
-os.makedirs("feeds", exist_ok=True)
-for f in os.listdir("feeds"):
-    if f.endswith(".ics"): os.remove(os.path.join("feeds", f))
+os.makedirs("feeds/event", exist_ok=True)
+for d in ["feeds", "feeds/event"]:
+    for f in os.listdir(d):
+        if f.endswith(".ics"): os.remove(os.path.join(d, f))
+# 每場活動自己一個：從活動頁「加入行事曆」訂閱，廟方改時間或取消時，信眾手機上的那一筆也會跟著改
+for e in real:
+    write(f"feeds/event/{e['id']}.ics", f"{e['temple']['name']} {e['title']}", [e])
 write("feeds/all.ics", "全台廟會遶境（廟會通）", real)
 counties = {}
 for e in real:
@@ -98,6 +102,6 @@ for e in real:
     if c: counties.setdefault(c, []).append(e)
 for c, evs in counties.items():
     write(f"feeds/{c}.ics", f"{c}廟會遶境（廟會通）", evs)
-json.dump({"updatedAt": now.isoformat(timespec="seconds"), "all": len(real), "counties": {c: len(v) for c, v in sorted(counties.items())}},
+json.dump({"updatedAt": now.isoformat(timespec="seconds"), "all": len(real), "events": [e["id"] for e in real], "counties": {c: len(v) for c, v in sorted(counties.items())}},
           open("feeds/index.json", "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1)
 print(f"完成：全台 {len(real)} 場，{len(counties)} 個縣市")
