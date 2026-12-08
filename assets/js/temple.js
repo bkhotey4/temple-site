@@ -116,7 +116,7 @@
   vBtn.onclick = () => {
     const all = T.store.get("visited", {});
     if (all[id]) { if (!confirm("要取消這間廟的參拜紀錄嗎？")) return; delete all[id]; }
-    else { all[id] = Object.assign({}, me, { date: new Date().toLocaleDateString("zh-TW") }); T.toast(`🎉 已點亮！你總共參拜過 ${Object.keys(all).length} 間廟`); }
+    else { all[id] = Object.assign({}, me, { date: new Date().toLocaleDateString("zh-TW"), ts: Date.now() }); T.toast(`🎉 已點亮！你總共參拜過 ${Object.keys(all).length} 間廟`); }
     T.store.set("visited", all); paint();
   };
   rBtn.onclick = () => {
@@ -135,7 +135,7 @@
       const f = fs[0];
       document.getElementById("fest-remind").innerHTML = `<div class="eta-box">🎂 這間廟的主神 <b>${T.esc(g)}</b>：下一個重要日子是「${T.esc(f.name)}」<b>${T.solarText(f.date)}</b>（${T.lunar(f.date).text}，還有 ${f.days} 天）
         <br><button class="btn small" id="btn-fest" style="margin-top:6px">📅 提前提醒我</button></div>`;
-      document.getElementById("btn-fest").onclick = () => T.download(T.ics(fs.map(x => ({ uid: `fest-${id}-${x.m}-${x.d}-${x.date.getFullYear()}`, start: x.date, allDay: true,
+      document.getElementById("btn-fest").onclick = () => T.download(T.ics(fs.map(x => ({ uid: `fest-${id}-${x.m}-${x.d}-${T.ymd(x.date)[0]}`, start: x.date, allDay: true,
         title: `🙏 ${name}：${x.name}`, desc: `${T.lunar(x.date).text}\n${url}`, location: r[F.address], alarms: [7 * 1440, 1440] })), name + "聖誕"), `${name}_聖誕提醒.ics`);
     }
   }

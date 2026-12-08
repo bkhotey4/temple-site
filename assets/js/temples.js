@@ -21,6 +21,9 @@
   $("osm-count").textContent = osmCount ? `（${osmCount.toLocaleString()} 處）` : "";
   if (!osmCount) $("show-osm").closest("label").hidden = true;
   $("t-updated").textContent = "名冊共 " + regCount.toLocaleString() + " 筆";
+  // 標題和搜尋框的數字跟著資料走（資料更新後不用改 HTML）
+  const th = document.querySelector("#temple-finder h2"); if (th) th.textContent = `⛩️ 全台寺廟查詢（${regCount.toLocaleString()} 間）`;
+  const sq = $("q"); if (sq) sq.placeholder = `🔍 搜尋全台 ${(regCount / 10000).toFixed(1)} 萬間寺廟、地區、神明…`;
 
   // 下拉選單：縣市依數量排序、神明取前 40 名
   const count = idx => { const m = new Map(); rows.forEach(r => m.set(r[idx], (m.get(r[idx]) || 0) + 1)); return [...m].filter(x => x[0]).sort((a, b) => b[1] - a[1]); };
@@ -119,7 +122,7 @@
     const q = $("tq").value.trim().replace(/台/g, "臺"), c = $("t-county").value, g = $("t-god").value;
     const showOsm = $("show-osm").checked;
     const hit = rows.filter(r => (showOsm || !r.osm) && (!c || r[F.county] === c) && (!g || r.g === g) &&
-      (!q || (r[F.name] + r[F.address].replace(/台/g, "臺") + r[F.god]).includes(q)));
+      (!q || (r[F.name] + r[F.address] + r[F.god]).replace(/台/g, "臺").includes(q)));
     const filtered = !!(q || c || g);
     if (map.getSource("temples")) {
       map.getSource("temples").setData(toGeo(filtered ? hit : rows));

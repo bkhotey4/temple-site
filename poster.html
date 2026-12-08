@@ -35,7 +35,8 @@
     const box = document.getElementById("poster");
     let data;
     try { data = await T.loadData(); } catch (e) { T.showLoadError(box, e); return; }
-    const ev = data.events.find(x => x.id === T.params.get("id")) || data.events[0];
+    const ev = data.events.find(x => x.id === T.params.get("id"));
+    if (!ev) { box.innerHTML = `<h1>找不到這個活動</h1><p><a href="index.html">回全台地圖</a></p>`; return; }
     const s = new Date(ev.start), e = new Date(ev.end);
     const url = T.eventUrl(ev);
     const qr = qrcode(0, "M"); qr.addData(url); qr.make();

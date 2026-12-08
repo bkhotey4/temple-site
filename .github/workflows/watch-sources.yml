@@ -20,7 +20,7 @@ jobs:
         if: steps.watch.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh issue create --title "官方來源檢查紀錄：有新公告或變動（$(date +%m/%d %H:%M)）" --body-file .source-watch/report.md
+        run: gh issue create --title "官方來源檢查紀錄：有新公告或變動（$(TZ=Asia/Taipei date "+%m/%d %H:%M")）" --body-file .source-watch/report.md
       - name: Commit if changed
         run: |
           if [ -z "$(git status --porcelain data .source-watch)" ]; then echo "沒有變更"; exit 0; fi

@@ -43,20 +43,28 @@
         items = items.concat(parseCSV(csv));
       } catch (e) { console.warn("讀取試算表公告失敗", e); }
     }
-    // 把公告合併到各活動
+    // 把公告合併到各活動。時間還沒到的公告（預先排好的、或範例資料）先不顯示，也不套用延誤
+    const t = now();
     for (const ev of events.events) {
-      const mine = items.filter(a => a.event_id === ev.id);
+      const mine = items.filter(a => a.event_id === ev.id)
+        .map(a => Object.assign({}, a, { time: normTime(a.time, ev.start) }))
+        .filter(a => a.time && new Date(a.time) <= t);
       // 試算表可用 poi + status 欄位更新設施狀態（例如：午餐供餐點 / soldout）
       mine.filter(a => a.poi && a.status).sort((a, b) => new Date(a.time) - new Date(b.time)).forEach(a => {
         const p = (ev.pois || []).find(p => p.name === a.poi);
         if (p) { p.status = a.status; p.statusTime = a.time; }
       });
       const extra = mine.filter(a => a.text);
-      ev.announcements = (ev.announcements || []).concat(extra)
+      ev.announcements = (ev.announcements || []).filter(a => a.time && new Date(a.time) <= t).concat(extra)
         .sort((a, b) => new Date(b.time) - new Date(a.time));
-      const withDelay = ev.announcements.find(a => a.delay_minutes !== undefined && a.delay_minutes !== "");
-      if (withDelay) ev.delayMinutes = Number(withDelay.delay_minutes) || 0;
+      const withDelay = mine.concat(ev.announcements).filter(a => a.delay_minutes !== undefined && a.delay_minutes !== "")
+        .sort((a, b) => new Date(b.time) - new Date(a.time))[0];
+      if (withDelay) { ev.delayMinutes = Number(withDelay.delay_minutes) || 0; ev.delayFrom = withDelay.time; }
     }
+    // 「資料更新」用真正最後一次更新的時間（活動資料、公告、各活動自己的更新時間取最新）
+    const stamps = [events.updatedAt, ann.updatedAt, autoAnn.updatedAt].concat(events.events.map(e => e.updatedAt))
+      .map(x => new Date(x)).filter(d => !isNaN(d) && d <= new Date());
+    if (stamps.length) events.updatedAt = new Date(Math.max(...stamps)).toISOString();
     if (navigator.onLine) try { localStorage.setItem("lastOnlineData", new Date().toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })); } catch (e) {}
     return events;
   }
@@ -82,9 +90,32 @@
     return rows.filter(r => r.some(x => x.trim())).map(r => {
       const o = {};
       head.forEach((h, i) => (o[h] = (r[i] || "").trim()));
-      if (o.time && !/[+Z]/.test(o.time.slice(10))) o.time = o.time.replace(" ", "T") + "+08:00";
       return o;
     });
+  }
+
+  // 公告時間：試算表常見寫法都接受（2027-02-21T09:10:00+08:00、2027/2/21 9:10、2027/2/21 下午 1:30:00、2/21 9:10、只寫 9:10）
+  // 只寫時間就用活動開始那天；沒寫時區一律當台灣時間。看不懂就回傳空字串（這筆不顯示）
+  function normTime(v, eventStart) {
+    let s = String(v == null ? "" : v).trim();
+    if (!s) return "";
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.test(s)) return isNaN(new Date(s)) ? "" : s;
+    const pm = /下午|PM|pm|晚上/.test(s), am = /上午|AM|am|早上|凌晨/.test(s);
+    s = s.replace(/上午|下午|早上|晚上|凌晨|AM|PM|am|pm/g, " ").replace(/\s+/g, " ").trim();
+    let y, mo, d, rest;
+    let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})[ T]?(.*)$/);
+    if (m) { [, y, mo, d, rest] = m; }
+    else if ((m = s.match(/^(\d{1,2})[/-](\d{1,2})[ T](.*)$/))) { [, mo, d, rest] = m; y = String(eventStart || "").slice(0, 4) || String(new Date().getFullYear()); }
+    else if (/^\d{1,2}:\d{2}/.test(s) && eventStart) { [y, mo, d] = String(eventStart).slice(0, 10).split("-"); rest = s; }
+    else return "";
+    const tm = (rest || "").trim().match(/^(\d{1,2})(?::(\d{2}))?(?::(\d{2}))?$/) || (rest ? null : ["", "0", "0", "0"]);
+    if (!tm) return "";
+    let h = Number(tm[1]);
+    if (pm && h < 12) h += 12;
+    if (am && h === 12) h = 0;
+    const p2 = x => String(Number(x || 0)).padStart(2, "0");
+    const out = `${y}-${p2(mo)}-${p2(d)}T${p2(h)}:${p2(tm[2])}:${p2(tm[3])}+08:00`;
+    return isNaN(new Date(out)) ? "" : out;
   }
 
   // ---- 日期 ----
@@ -120,6 +151,10 @@
   }
   function timeText(date) {
     return fmt(date, { hour: "2-digit", minute: "2-digit", hour12: false });
+  }
+  // 台灣時間的 [年, 月, 日]（數字），不受手機所在時區影響
+  function ymd(date) {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(date).split("-").map(Number);
   }
   function shortDate(date) {
     return fmt(date, { month: "numeric", day: "numeric" });
@@ -293,6 +328,6 @@
     document.body.prepend(b);
   });
 
-  window.T = { store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, lunar, solarText, timeText, shortDate, relDays, eventStatus,
+  window.T = { store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, solarText, timeText, shortDate, ymd, relDays, eventStatus,
     baseUrl, eventUrl, shareUrl, annSrc, lineShareUrl, navUrl, esc, initFontToggle, showLoadError, params };
 })();

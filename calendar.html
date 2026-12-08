@@ -42,14 +42,14 @@
     const SKEY = "festSubs";
     let subs = new Set(JSON.parse(localStorage.getItem(SKEY) || "[]"));
     const gods = [...new Set(Festivals.LIST.map(f => f.god))];
-    const icsOf = fs => T.ics(fs.map(f => ({ uid: `fest-${f.m}-${f.d}-${f.date.getFullYear()}`, start: f.date, allDay: true,
+    const icsOf = fs => T.ics(fs.map(f => ({ uid: `fest-${f.m}-${f.d}-${T.ymd(f.date)[0]}`, start: f.date, allDay: true,
       title: `🎂 ${f.name}（農曆${f.m}/${f.d}）`, desc: `${T.lunar(f.date).text}\n全台主祀 ${counts[f.god] || "?"} 間\n${T.baseUrl()}calendar.html`,
       alarms: [7 * 1440, 1440] })), "神明聖誕提醒");
 
     function render() {
       const view = subs.size ? list.filter(f => subs.has(f.god)) : list;
       const byMonth = {};
-      view.forEach(f => { const k = f.date.getFullYear() + "年" + (f.date.getMonth() + 1) + "月"; (byMonth[k] = byMonth[k] || []).push(f); });
+      view.forEach(f => { const [yy, mm] = T.ymd(f.date); const k = yy + "年" + mm + "月"; (byMonth[k] = byMonth[k] || []).push(f); });
       const next = view[0];
       app.innerHTML = `<section class="card">
           <h2>🔔 我想追的神明</h2>
@@ -72,7 +72,7 @@
         Object.entries(byMonth).map(([mon, fs]) => `<section class="card">
           <h2>🗓️ ${mon}</h2>
           <ul class="fest-list">${fs.map(f => `<li>
-            <div class="fest-date"><b>${f.date.getMonth() + 1}/${f.date.getDate()}</b><small>${T.lunar(f.date).text.replace("農曆", "")}</small></div>
+            <div class="fest-date"><b>${T.shortDate(f.date)}</b><small>${T.lunar(f.date).text.replace("農曆", "")}</small></div>
             <div class="fest-body"><b>${T.esc(f.name)}</b>
               <span class="muted">${f.days === 0 ? "今天" : `還有 ${f.days} 天`}</span><br>
               ${counts[f.god] ? `<a href="index.html?god=${encodeURIComponent(f.god)}">全台主祀 ${counts[f.god].toLocaleString()} 間 ›</a>` : ""}

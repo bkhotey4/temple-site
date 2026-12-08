@@ -2,7 +2,7 @@
    - 網頁和 data/：先上網抓最新的，抓不到（或 4 秒沒回應）才用手機裡存的
    - 其他檔案（程式、圖示）：先用手機裡存的，同時在背景更新（下次打開就是新的）
    - 地圖圖磚：看過的區域存起來，最多約 1500 張 */
-const VER = "20261208q";
+const VER = "20261209a";
 const CORE = "tn-core-" + VER, RUN = "tn-run-" + VER, TILES = "tn-tiles";
 const PRECACHE = ["index.html", "event.html", "calendar.html", "guide.html", "temple.html", "404.html",
   "data/events.json", "data/announcements.json", "data/festivals.json",
@@ -22,15 +22,19 @@ function timeout(ms) { return new Promise((_, rej) => setTimeout(() => rej(new E
 
 async function networkFirst(req, isPage) {
   const cache = await caches.open(RUN);
+  const net = fetch(req).then(res => { if (res && res.ok) cache.put(req, res.clone()); return res; });
   try {
-    const res = await Promise.race([fetch(req), timeout(4000)]);
-    if (res && res.ok) cache.put(req, res.clone());
-    return res;
+    return await Promise.race([net, timeout(4000)]);
   } catch (err) {
+    // 網路慢（超過 4 秒）或斷線：手機裡有存就先用存的
     const hit = await caches.match(req) || (isPage && await caches.match(req, { ignoreSearch: true }));
-    if (hit) return hit;
-    if (isPage) return caches.match("index.html", { ignoreSearch: true });
-    throw err;
+    if (hit) { net.catch(() => {}); return hit; }
+    // 手機裡沒有存（第一次開）：只是慢的話繼續等網路，不要直接判定失敗
+    try { return await net; }
+    catch (e2) {
+      if (isPage) return caches.match("index.html", { ignoreSearch: true });
+      throw e2;
+    }
   }
 }
 async function cacheFirst(req, name) {

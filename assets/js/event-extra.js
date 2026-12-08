@@ -132,9 +132,12 @@
       if (wait > 0 && wait < 2 ** 31) timer = setTimeout(() => fire(e), wait);
     }
     function fire(e) {
-      try {
-        new Notification("🛕 神轎快到了！", { body: `預計 ${T.timeText(e.time)} 到 ${e.label.slice(0, 40)}`, icon: "assets/icons/icon-192.png", tag: KEY });
-      } catch (err) { T.toast("🛕 神轎快到了！預計 " + T.timeText(e.time)); }
+      const title = "🛕 神轎快到了！", opt = { body: `預計 ${T.timeText(e.time)} 到 ${e.label.slice(0, 40)}`, icon: "assets/icons/icon-192.png", tag: KEY };
+      T.toast("🛕 神轎快到了！預計 " + T.timeText(e.time));
+      // Android 的 Chrome 不允許網頁直接 new Notification()，要透過離線功能（service worker）發通知
+      const viaSW = () => navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(r => r ? r.showNotification(title, opt) : Promise.reject());
+      try { new Notification(title, opt); }
+      catch (err) { const p = viaSW(); if (p) p.catch(() => {}); }
     }
     schedule();
     $("rm-notify").onclick = async () => {
