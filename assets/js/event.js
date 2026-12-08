@@ -131,6 +131,11 @@
     <div id="ex-facility"></div>
     <div id="ex-warn"></div>
     <div id="ex-sources"></div>
+    ${off || !stops.length ? "" : `<details class="card along" id="along">
+      <summary><h2 style="display:inline">⛩️ 沿途可以順道參拜的廟</h2></summary>
+      <p class="muted">遶境路線旁 300 公尺內、政府寺廟名冊上的廟，依神轎經過的順序排列。</p>
+      <div id="along-list" class="muted">載入中…</div>
+    </details>`}
 
     ${(ev.traffic && ev.traffic.some(t => !t.kind)) ? `<section class="card ex-practical">
       <h2>🚧 交通管制</h2>
@@ -354,6 +359,37 @@
   if (offBtn && localStorage.getItem("offline:" + ev.id)) offBtn.textContent = "✅ 已存離線地圖（再按更新）";
 
   // 給 event-extra.js（提醒、隨香、設施、預警、遠端看）用
+  // ---- 沿途順道參拜：展開時才下載寺廟名冊（離線時用快取） ----
+  const alongEl = document.getElementById("along");
+  if (alongEl) alongEl.addEventListener("toggle", async () => {
+    if (!alongEl.open || alongEl.dataset.done) return;
+    alongEl.dataset.done = "1";
+    const box = document.getElementById("along-list");
+    try {
+      const D = await (await fetch("data/temples.json")).json();
+      const F = {}; D.fields.forEach((f, i) => (F[f] = i));
+      const pts = legs.flat();
+      const lo = [Math.min(...pts.map(p => p[0])) - .004, Math.min(...pts.map(p => p[1])) - .004];
+      const hi = [Math.max(...pts.map(p => p[0])) + .004, Math.max(...pts.map(p => p[1])) + .004];
+      const own = ev.temple && ev.temple.registryId;
+      const hits = D.rows.filter(r => r[F.lng] != null && r[F.lng] > lo[0] && r[F.lng] < hi[0] && r[F.lat] > lo[1] && r[F.lat] < hi[1] && r[F.id] !== own)
+        .map(r => ({ r, p: T.passTimeAt(stops, legs, [r[F.lng], r[F.lat]]) }))
+        .filter(o => o.p && o.p.d <= 300 && T.distM([o.r[F.lng], o.r[F.lat]], [ev.temple.lng, ev.temple.lat]) > 40)
+        .sort((a, b) => (a.p.i - b.p.i) || (a.p.f - b.p.f)).slice(0, 30);
+      if (!hits.length) { box.textContent = "路線旁 300 公尺內沒有名冊上的其他廟。"; return; }
+      box.className = "";
+      box.innerHTML = `<ul class="temple-list">${hits.map(o => `<li><a href="temple.html?id=${encodeURIComponent(o.r[F.id])}"><b>${T.esc(o.r[F.name])}</b></a>
+        ${o.r[F.god] ? `<span class="badge">${T.esc(o.r[F.god])}</span>` : ""}<br>
+        <span class="muted">離路線約 ${T.distText(o.p.d)}・神轎約 ${multi ? T.shortDate(o.p.time) + " " : ""}${T.timeText(o.p.time)} 經過附近</span>
+        <a class="nav" href="${T.navUrl(o.r[F.lat], o.r[F.lng])}" target="_blank" rel="noopener">🧭 導航</a></li>`).join("")}</ul>`;
+      if (map && window.maplibregl) hits.forEach(o => {
+        const el = document.createElement("div"); el.className = "near-dot"; el.setAttribute("role", "button"); el.tabIndex = 0; el.title = o.r[F.name];
+        new maplibregl.Marker({ element: el }).setLngLat([o.r[F.lng], o.r[F.lat]])
+          .setPopup(new maplibregl.Popup({ offset: 10 }).setHTML(`<b>${T.esc(o.r[F.name])}</b><br><a href="temple.html?id=${encodeURIComponent(o.r[F.id])}">看介紹頁 ›</a>`)).addTo(map);
+      });
+    } catch (e) { box.textContent = "寺廟資料讀取失敗，請稍後再試。"; }
+  });
+
   // 資料有誤／現場狀況回報（Google 表單）
   if (T.CFG.reportUrl || T.CFG.contactUrl) app.insertAdjacentHTML("beforeend", `<p class="muted report-link" style="text-align:center;margin:18px 0">
     <a href="${T.esc(T.CFG.reportUrl || T.CFG.contactUrl)}" target="_blank" rel="noopener">✏️ 資料有誤、或現場跟網頁不一樣？告訴我們</a><br><small>（請附上活動名稱：${T.esc(ev.title)}）</small></p>`);
