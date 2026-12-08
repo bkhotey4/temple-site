@@ -44,6 +44,7 @@
         t.registryId ? { registryId: String(t.registryId) } : {}),
       delayMinutes: 0, announcements: [],
       stops: S.stops.map(s => Object.assign({ name: s.name.trim(), eta: iso(s.eta), lat: s.lat, lng: s.lng, type: s.type, note: s.note.trim() },
+        (s.intro || "").trim() ? { intro: s.intro.trim() } : {},
         s.join ? { join: true, joinNote: (s.joinNote || "").trim() } : {})),
       pois: S.pois.map(p => ({ type: p.type, name: p.name.trim(), lat: p.lat, lng: p.lng, note: p.note.trim() })),
       traffic: S.traffic.map(x => Object.assign({ road: x.road.trim(), time: x.time.trim(), detour: x.detour.trim() },
@@ -139,6 +140,7 @@
         <label class="field">地點名稱 ${inp(`stops.${i}.name`, s.name, "例如：海佃里活動中心")}</label>
         <label class="field">預計抵達 ${inp(`stops.${i}.eta`, local(s.eta), "", "datetime-local")}</label>
         <label class="field">備註（選填） ${inp(`stops.${i}.note`, s.note, "例如：設香案接駕、供餐")}</label>
+        <label class="field">小香客介紹（選填，到站時角色會說） ${inp(`stops.${i}.intro`, s.intro || "", "例如：這間是福德祠，主祀土地公，香案前有平安餅")}</label>
         <label class="check"><input type="checkbox" class="in" data-k="stops.${i}.join"${s.join ? " checked" : ""}> 適合信眾在這裡加入隨香</label>
         ${s.join ? `<label class="field">怎麼會合 ${inp(`stops.${i}.joinNote`, s.joinNote, "例如：活動中心前空地好會合")}</label>` : ""}
         <div>${s.lat ? "位置 <b>已設定</b>" : `<span class="warn-text">還沒設定位置</span>`}　${pickBtn("stops", i, !!s.lat)}</div>
@@ -273,7 +275,7 @@
     const b = e.target.closest("button"); if (!b) return;
     if (b.id === "add-stop") {
       const prev = S.stops[S.stops.length - 1];
-      S.stops.push({ name: "", eta: prev ? prev.eta : S.start, type: S.stops.length ? "stop" : "start", note: "", join: false, joinNote: "", lat: null, lng: null });
+      S.stops.push({ name: "", eta: prev ? prev.eta : S.start, type: S.stops.length ? "stop" : "start", note: "", intro: "", join: false, joinNote: "", lat: null, lng: null });
       setPick({ kind: "stops", i: S.stops.length - 1 }); renderStops(); save();
     } else if (b.id === "add-poi") {
       S.pois.push({ type: "food", name: "", note: "", lat: null, lng: null });
