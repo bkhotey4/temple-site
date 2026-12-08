@@ -23,7 +23,10 @@
 
   const start = new Date(ev.start), end = new Date(ev.end);
   const stops = ev.stops || [];
-  const line = (ev.route && ev.route.length) ? ev.route : stops.map(s => [s.lng, s.lat]);
+  const legs = T.routeLegs(ev);
+  const line = T.routeLine(legs);   // 沿道路的路線
+  // 每一站在整條路線上的累積距離（公里），重播時用來判斷經過哪一站
+  const legEnd = []; legs.reduce((acc, L) => { acc += pathKm(L); legEnd.push(acc); return acc; }, 0);
   const km = pathKm(line);
   const hours = Math.round((end - start) / 36e5 * 10) / 10;
   const url = T.shareUrl(ev, "recap");
@@ -146,18 +149,19 @@
     const DURATION = 8000, t0 = performance.now();
     const step = now => {
       const f = Math.min((now - t0) / DURATION, 1);
-      let target = f * total, acc = 0, coords = [line[0]], pos = line[0], seg = 0;
+      let target = f * total, acc = 0, coords = [line[0]], pos = line[0];
       for (let i = 0; i < segs.length; i++) {
         if (acc + segs[i] >= target) {
           const r = segs[i] ? (target - acc) / segs[i] : 0;
           pos = [line[i][0] + (line[i + 1][0] - line[i][0]) * r, line[i][1] + (line[i + 1][1] - line[i][1]) * r];
-          coords.push(pos); seg = i; break;
+          coords.push(pos); break;
         }
-        acc += segs[i]; coords.push(line[i + 1]); pos = line[i + 1]; seg = i;
+        acc += segs[i]; coords.push(line[i + 1]); pos = line[i + 1];
       }
       map.getSource("done").setData(lineFeature(coords.length > 1 ? coords : [line[0], line[0]]));
       pal.setLngLat(pos);
-      const s = stops[Math.min(seg + (f >= 1 ? 1 : 0), stops.length - 1)];
+      const passed = legEnd.filter(d => d <= target + 1e-9).length;
+      const s = stops[Math.min(passed, stops.length - 1)];
       status.textContent = f >= 1 ? `✅ 全程約 ${km.toFixed(1)} 公里，圓滿回駕` : `🛕 經過「${s ? s.name : ""}」…`;
       if (f < 1) raf = requestAnimationFrame(step);
     };

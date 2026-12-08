@@ -15,6 +15,7 @@
   });
   let S = Object.assign(blank(), T.store.get(SKEY, {}));
   S.sources = S.sources || [];
+  S.legCache = S.legCache || {};   // 沿道路的步行路線，key = "起點;終點"
   const SRC = { district: "區公所／鄉鎮公所", village: "里辦公處", police: "警察局／分局", gov: "縣市政府", temple: "廟方網站", other: "其他" };
   let pick = null;   // 目前要在地圖上設定位置的對象：{kind:"temple"} / {kind:"stops", i} / {kind:"pois", i}
 
@@ -49,6 +50,8 @@
         x.source.trim() ? { source: { title: x.sourceTitle?.trim() || "原始公告", url: x.source.trim() } } : {})),
       sources: S.sources.filter(x => x.url.trim()).map(x => ({ kind: x.kind, name: x.name.trim(), url: x.url.trim() })),
       ...((S.liveCsv || "").trim() ? { liveCsv: S.liveCsv.trim() } : {}),
+      legs: currentLegs(),
+      legsSource: "步行路線：OSRM（routing.openstreetmap.de），道路資料 © OpenStreetMap 貢獻者",
       updatedAt: new Date().toISOString(),
       credit: t.name ? `本頁由${t.name.trim()}提供資料` : ""
     };
@@ -127,6 +130,7 @@
   function renderStops() {
     document.getElementById("sec-stops").innerHTML = `<h2>🚩 路線與停駕點</h2>
       <p class="muted">照順序一站一站加。時間填「預計抵達」，當天有延誤只要在試算表填延後幾分鐘，全部時間會自動往後推。</p>
+      <p class="muted" id="route-status"></p>
       ${S.stops.map((s, i) => `<div class="b-row${pick && pick.kind === "stops" && pick.i === i ? " picking" : ""}">
         <div class="b-head"><span class="num">${i + 1}</span>
           <select class="in" data-k="stops.${i}.type">${Object.entries(STOP).map(([k, v]) => `<option value="${k}"${k === s.type ? " selected" : ""}>${v}</option>`).join("")}</select>
@@ -341,8 +345,57 @@
     S.pois.forEach(p => { if (p.lat) mk((POI[p.type] || "📍").split(" ")[0], "marker-poi", [p.lng, p.lat], (lng, lat) => { Object.assign(p, { lng, lat }); T.store.set(SKEY, S); }); });
     drawLine();
   }
-  function drawLine() {
-    const coords = S.stops.filter(s => s.lat).map(s => [s.lng, s.lat]);
+  // ---------- 沿道路的步行路線：點好站之後自動向免費路線服務（OSRM foot）要路線 ----------
+  const LEG_URL = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/";
+  const legKey = (a, b) => a.join(",") + ";" + b.join(",");
+  function pairs() {
+    const st = S.stops.filter(s => s.lat != null && s.lng != null);
+    return st.slice(1).map((s, i) => [[st[i].lng, st[i].lat], [s.lng, s.lat]]);
+  }
+  function currentLegs() { return pairs().map(([a, b]) => S.legCache[legKey(a, b)] || [a, b]); }
+  let routing = false, routeAgain = false, routeFailAt = 0;
+  async function routeMissing() {
+    if (routing) { routeAgain = true; return; }
+    if (Date.now() - routeFailAt < 60000) return;
+    routing = true;
+    try {
+      for (const [a, b] of pairs()) {
+        const k = legKey(a, b);
+        if (S.legCache[k]) continue;
+        if (T.distM(a, b) < 20) { S.legCache[k] = [a, b]; continue; }
+        try {
+          const r = await fetch(LEG_URL + k + "?overview=full&geometries=geojson");
+          const j = await r.json();
+          if (j.code !== "Ok" || !j.routes || !j.routes[0]) throw new Error(j.code);
+          const pts = j.routes[0].geometry.coordinates.map(p => [+p[0].toFixed(5), +p[1].toFixed(5)])
+            .filter((p, i, arr) => !i || T.distM(p, arr[i - 1]) > 3);
+          let leg = [a, ...pts.filter(p => T.distM(p, a) > 1 && T.distM(p, b) > 1), b];
+          const straight = T.distM(a, b), len = T.pathM(leg);
+          if (len > straight * 4 && len - straight > 1000) leg = [a, b];   // 繞太遠多半是點錯位置，先用直線
+          S.legCache[k] = leg;
+        } catch (e) { routeFailAt = Date.now(); break; }
+        // 停駕點被拖走後，舊的路線就用不到了，順手清掉
+        const keep = new Set(pairs().map(([x, y]) => legKey(x, y)));
+        Object.keys(S.legCache).forEach(x => { if (!keep.has(x)) delete S.legCache[x]; });
+        T.store.set(SKEY, S); drawLine(true);
+        await new Promise(r => setTimeout(r, 1100));   // 公益服務，一秒最多一次
+      }
+    } finally { routing = false; }
+    drawLine(true);
+    if (routeAgain) { routeAgain = false; routeMissing(); }
+  }
+  function routeStatus() {
+    const el = document.getElementById("route-status"); if (!el) return;
+    const P = pairs(); if (!P.length) { el.textContent = ""; return; }
+    const done = P.filter(([a, b]) => S.legCache[legKey(a, b)]).length;
+    el.innerHTML = done === P.length ? `🛣️ 路線已沿著道路畫好（${P.length} 段）。走法不對的話，把停駕點拖到正確的路口就會重算。`
+      : routing ? `🛣️ 正在沿著道路畫路線…（${done}/${P.length} 段）`
+      : `🛣️ 有 ${P.length - done} 段暫時連不到路線服務，先用直線表示；上線後系統會自動補上沿路的路線。`;
+  }
+  function drawLine(fromRouting) {
+    if (!fromRouting) routeMissing();
+    routeStatus();
+    const coords = T.routeLine(currentLegs());
     const data = { type: "Feature", geometry: { type: "LineString", coordinates: coords.length > 1 ? coords : [] } };
     MapUtil.onStyle(map, () => {
       if (map.getSource("b-line")) map.getSource("b-line").setData(data);
