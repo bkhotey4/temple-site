@@ -6,12 +6,11 @@ window.SITE_CONFIG = {
   publicBaseUrl: "https://bkhotey4.github.io/temple-site",
   // 地圖底圖（OpenFreeMap，免費、免金鑰，支援 3D 建物）
   mapStyle: "https://tiles.openfreemap.org/styles/liberty",
-  // Google 試算表「發布到網路」的 CSV 網址（選填）
-  // 欄位：event_id, time, level, text, delay_minutes
-  // 有填就會在頁面開啟時讀取最新公告；沒填就只用 data/announcements.json
+  // 舊做法：全站共用一張 Google 試算表（所有廟都要能編輯同一張，不建議）
+  // 建議改用每場活動自己的試算表：在 data/events.json 該活動填 liveCsv
   liveAnnouncementsCsv: "",
   // 廟方聯絡你的方式（LINE 官方帳號或表單網址）。有填才會在寺廟頁顯示「免費試做活動頁」按鈕
   contactUrl: "",
   // 「資料有誤／漏掉的廟」回報表單（例如 Google 表單網址）。沒填就用 contactUrl；兩個都沒填就不顯示
-  reportUrl: ""
+  reportUrl: "https://docs.google.com/forms/d/e/1FAIpQLSfIAmjqqp6iDHaciwG0-lb1xMx0sODQIGoG3-L8yGpc1rpzXg/viewform"
 };

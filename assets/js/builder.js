@@ -11,7 +11,7 @@
   const blank = () => ({
     title: "", type: "遶境", region: "", start: "", end: "", summary: "", color: "#b3261e",
     temple: { name: "", god: "", address: "", phone: "", facebook: "", lat: null, lng: null, registryId: "" },
-    stops: [], pois: [], traffic: [], sources: [], firstNote: ""
+    stops: [], pois: [], traffic: [], sources: [], firstNote: "", liveCsv: ""
   });
   let S = Object.assign(blank(), T.store.get(SKEY, {}));
   S.sources = S.sources || [];
@@ -48,6 +48,7 @@
       traffic: S.traffic.map(x => Object.assign({ road: x.road.trim(), time: x.time.trim(), detour: x.detour.trim() },
         x.source.trim() ? { source: { title: x.sourceTitle?.trim() || "原始公告", url: x.source.trim() } } : {})),
       sources: S.sources.filter(x => x.url.trim()).map(x => ({ kind: x.kind, name: x.name.trim(), url: x.url.trim() })),
+      ...((S.liveCsv || "").trim() ? { liveCsv: S.liveCsv.trim() } : {}),
       updatedAt: new Date().toISOString(),
       credit: t.name ? `本頁由${t.name.trim()}提供資料` : ""
     };
@@ -177,7 +178,17 @@
         <label class="field">名稱 ${inp(`sources.${i}.name`, x.name, "例如：臺南市安南區公所")}</label>
         <label class="field">網址 ${inp(`sources.${i}.url`, x.url, "https://…", "url")}</label>
       </div>`).join("")}
-      <button class="btn ghost" id="add-source" style="width:100%">＋ 新增官方來源</button>`;
+      <button class="btn ghost" id="add-source" style="width:100%">＋ 新增官方來源</button>
+      <h3 style="margin-top:18px">📢 當天公告用的試算表（這場活動專用）</h3>
+      <p class="muted">每場活動一張自己的 Google 試算表，只有你們廟的人能改，不會動到別的廟。</p>
+      <ol class="muted" style="padding-left:1.2em;margin:0 0 8px">
+        <li>下載範本 → 到 Google 試算表「檔案 → 匯入」</li>
+        <li>「檔案 → 共用 → 發布到網路」→ 選這個工作表、格式選「逗號分隔值 (.csv)」→ 發布 → 複製網址貼到下面</li>
+        <li>當天在手機上加一列就能發公告、改延誤時間、改供餐狀態（約 5 分鐘內出現在網頁）。只把編輯權限給自己廟的人</li>
+      </ol>
+      <button class="btn ghost small" id="b-sheet">⬇️ 下載公告試算表範本</button>
+      <label class="field" style="margin-top:8px">試算表「發布到網路」的 CSV 網址（選填，可以之後再補）
+        <input class="in" data-k="liveCsv" type="url" value="${T.esc(S.liveCsv || "")}" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv"></label>`;
   }
 
   function problems() {
@@ -198,6 +209,8 @@
     });
     S.pois.forEach((p, i) => { if (!p.name.trim() || !p.lat) warn.push(`設施 ${i + 1} 缺名稱或位置`); });
     S.traffic.forEach((x, i) => { if (!x.source.trim()) warn.push(`管制 ${i + 1} 建議附上原始公告連結`); });
+    const lc = (S.liveCsv || "").trim();
+    if (lc && !/^https:\/\/docs\.google\.com\/spreadsheets\/.+(output|format)=csv/.test(lc)) warn.push("公告試算表網址看起來不是「發布到網路 → CSV」的網址，請再確認一次");
     if (!S.temple.facebook.trim() && !S.sources.length) warn.push("建議填廟方臉書或官方來源，信眾才知道去哪看最新消息");
     return { out, warn };
   }
@@ -215,9 +228,7 @@
         <button class="btn ghost" id="b-download"${ok ? "" : " disabled"}>⬇️ 下載資料檔</button>
         <button class="btn ghost" id="b-copy"${ok ? "" : " disabled"}>📋 複製資料</button>
       </div>
-      <h3 style="margin-top:18px">📢 當天公告用的試算表</h3>
-      <p class="muted">下載範本後匯入 Google 試算表，當天在手機上加一列就能發公告、改延誤時間、改供餐狀態。</p>
-      <button class="btn ghost small" id="b-sheet">⬇️ 下載公告試算表範本</button>
+
       <p style="margin-top:18px"><button class="btn ghost small" id="b-reset">🗑️ 清空重來</button></p>`;
     if (!ok) return;
     const store = () => T.store.set("draftEvent", toEvent());

@@ -37,12 +37,21 @@
       } catch (e) {}
     }
     let items = (ann.items || []).concat(autoAnn.items || []);
-    if (CFG.liveAnnouncementsCsv) {
-      try {
-        const csv = await (await fetch(CFG.liveAnnouncementsCsv, { cache: "no-cache" })).text();
-        items = items.concat(parseCSV(csv));
-      } catch (e) { console.warn("讀取試算表公告失敗", e); }
-    }
+    // 當天即時公告：每場活動各自一張 Google 試算表（events.json 的 liveCsv）。
+    // 一張表只能改自己那場活動：表裡的 event_id 一律當成這場活動，填別場的 id 也不會影響別場
+    const csvText = url => Promise.race([
+      fetch(url, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 6000))
+    ]);
+    const lives = events.events.filter(ev => /^https:\/\//.test(ev.liveCsv || "")).map(ev =>
+      csvText(ev.liveCsv).then(t => parseCSV(t).map(o => Object.assign(o, { event_id: ev.id })))
+        .catch(e => { console.warn("讀取試算表公告失敗：" + ev.id, e); return []; }));
+    // 舊的全站共用試算表（config.js liveAnnouncementsCsv）仍可用，但建議改成每場活動一張
+    if (CFG.liveAnnouncementsCsv) lives.push(csvText(CFG.liveAnnouncementsCsv).then(parseCSV).catch(e => { console.warn("讀取試算表公告失敗", e); return []; }));
+    (await Promise.all(lives)).forEach(rows => { items = items.concat(rows); });
+    // 同一則公告可能同時出現在每 3 天同步的 announcements.json 和即時試算表，只留一則
+    const seenAnn = new Set();
+    items = items.filter(a => { const k = [a.event_id, a.time, a.text, a.poi, a.status, a.delay_minutes].join("|"); if (seenAnn.has(k)) return false; seenAnn.add(k); return true; });
     // 把公告合併到各活動。時間還沒到的公告（預先排好的、或範例資料）先不顯示，也不套用延誤
     const t = now();
     for (const ev of events.events) {
@@ -86,7 +95,7 @@
       } else cell += c;
     }
     if (cell || row.length) { row.push(cell); rows.push(row); }
-    const head = (rows.shift() || []).map(h => h.trim());
+    const head = (rows.shift() || []).map(h => h.replace(/^\ufeff/, "").trim());
     return rows.filter(r => r.some(x => x.trim())).map(r => {
       const o = {};
       head.forEach((h, i) => (o[h] = (r[i] || "").trim()));
