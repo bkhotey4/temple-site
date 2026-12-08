@@ -4,9 +4,23 @@
   const app = document.getElementById("app");
   const id = T.params.get("id") || "";
   let D, events = [];
+  let NEAR = null;   // 分檔裡先算好的「附近的廟」
   try {
-    D = await (await fetch("data/temples.json")).json();
-    if (id.startsWith("osm-")) {
+    // 先抓只有約 1/64 的分檔（data/t/），抓不到再退回全台大檔
+    try {
+      let h = 2166136261;   // FNV-1a，和 scripts/build-temple-shards.py 一致
+      for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+      const k = ((h ^ (h >>> 15)) >>> 0) % 64;
+      const S = await (await fetch("data/t/" + k + ".json")).json();
+      const oi = S.fields.indexOf("osm");
+      if (!S.rows.some(x => x[0] === id)) throw new Error("not in shard");
+      D = { updatedAt: S.updatedAt, fields: S.fields, rows: S.rows.map(x => { if (x[oi]) x.osm = true; return x; }) };
+      NEAR = S.near || {};
+    } catch (e) { D = null; }
+    if (!D) D = await (await fetch("data/temples.json")).json();
+    if (NEAR && id.startsWith("osm-") && !NEAR[id]) NEAR = null;   // 社群資料的廟沒有預先算附近，改用大檔現算
+    if (!NEAR && D.fields.indexOf("osm") >= 0) D = await (await fetch("data/temples.json")).json();
+    if (!NEAR && id.startsWith("osm-")) {
       const O = await (await fetch("data/temples_osm.json")).json();
       O.rows.forEach(r => { r.osm = true; D.rows.push(r); });
     }
@@ -31,7 +45,8 @@
   document.getElementById("back").textContent = "‹ 全台地圖";
 
   // 附近的廟（3 公里內，最多 12 間，只看名冊）
-  const near = hasXY ? D.rows.filter(x => x !== r && x[F.lng] != null && !x.osm)
+  const near = NEAR ? (NEAR[id] || []).map(([i, n, g, a, lng, lat, d]) => { const x = []; x[F.id] = i; x[F.name] = n; x[F.god] = g; x[F.address] = a; x[F.lng] = lng; x[F.lat] = lat; return { x, d }; })
+    : hasXY ? D.rows.filter(x => x !== r && x[F.lng] != null && !x.osm)
     .map(x => ({ x, d: T.distM(ll, [x[F.lng], x[F.lat]]) })).filter(o => o.d < 3000)
     .sort((a, b) => a.d - b.d).slice(0, 12) : [];
   const myEvents = events.filter(ev => ev.temple && ev.temple.registryId === id);
