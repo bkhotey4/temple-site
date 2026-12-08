@@ -141,5 +141,14 @@
         <span class="muted">${T.solarText(f.date)}　${T.lunar(f.date).text}　｜看全年聖誕行事曆 ›</span></span>`;
       b.hidden = false;
     }
+    // 🧧 初五迎財神前 45 天到當天：首頁多一條開春求財路線的入口
+    const cs = Festivals.upcoming(45).find(x => x.god === "財神" && x.m === 1);
+    if (cs && b) {
+      const a = document.createElement("a");
+      a.className = b.className; a.href = "routes.html?theme=caishen"; a.id = "caishen-banner";
+      a.innerHTML = `<span style="font-size:1.8rem">🧧</span><span><b>開春求財參拜路線</b>　${cs.days === 0 ? "今天初五迎財神！" : `初五迎財神還有 ${cs.days} 天`}<br>
+        <span class="muted">北中南東 8 條財神廟路線，一鍵導航 ›</span></span>`;
+      b.after(a);
+    }
   }
 })();

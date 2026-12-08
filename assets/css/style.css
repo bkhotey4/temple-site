@@ -346,3 +346,10 @@ select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .src-list li { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
 .src-kind { font-size: .9rem; color: var(--muted); font-weight: 700; }
 .ann-src { font-size: .85rem; font-weight: 400; color: inherit; opacity: .85; }
+
+/* 🧧 開春求財參拜路線 */
+.card.caishen { background: linear-gradient(135deg, #fff4e0, #ffe3d6); border: 1px solid #f0c27a; }
+.cr-region { margin: 10px 0; }
+.cr-region > b { display: block; margin-bottom: 4px; color: #8a3b12; }
+.cr-note { display: inline-block; color: #8a3b12; font-size: .95rem; margin: 2px 0; }
+.muted.small { font-size: .85rem; }
