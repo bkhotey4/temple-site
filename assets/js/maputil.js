@@ -1,0 +1,78 @@
+/* 地圖共用：MapLibre + OpenFreeMap 底圖 + 免費地形（台灣山脈 3D） */
+(function () {
+  const TAIWAN = { center: [120.95, 23.65], zoom: 6.6 };
+  const TW_BOUNDS = [[119.3, 21.85], [122.05, 25.35]];  // 台灣本島＋澎湖
+
+  function createMap(container, opts) {
+    opts = opts || {};
+    const map = new maplibregl.Map({
+      container,
+      style: T.CFG.mapStyle,
+      center: opts.center || TAIWAN.center,
+      zoom: opts.zoom || TAIWAN.zoom,
+      bounds: opts.bounds,
+      fitBoundsOptions: { padding: 20 },
+      pitch: opts.pitch == null ? 50 : opts.pitch,
+      bearing: opts.bearing == null ? -15 : opts.bearing,
+      maxPitch: 75,
+      attributionControl: { compact: true },
+      cooperativeGestures: false
+    });
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+    map.addControl(new maplibregl.GeolocateControl({ trackUserLocation: false }), "top-right");
+
+    map.on("load", () => {
+      // 免費地形資料（Terrarium 格式），讓中央山脈立體起來
+      try {
+        const dem = {
+          type: "raster-dem",
+          tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+          encoding: "terrarium", tileSize: 256, maxzoom: 12,
+          attribution: "Terrain: Mapzen/AWS"
+        };
+        map.addSource("dem", dem);
+        map.addSource("dem-shade", Object.assign({}, dem, { attribution: "" }));
+        map.addLayer({
+          id: "hillshade", type: "hillshade", source: "dem-shade",
+          paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#5a4636" }
+        }, firstSymbolLayer(map));
+        if (opts.terrain !== false) map.setTerrain({ source: "dem", exaggeration: 1.4 });
+      } catch (e) { console.warn("地形載入失敗", e); }
+    });
+    // 底圖太久沒出來（網路慢或被擋）時提示使用者
+    const slow = setTimeout(() => {
+      if (map.loaded()) return;
+      const n = document.createElement("div");
+      n.className = "map-notice";
+      n.textContent = "地圖載入中，網路較慢請稍候…";
+      map.getContainer().appendChild(n);
+      map.once("load", () => n.remove());
+    }, 8000);
+    map.once("load", () => clearTimeout(slow));
+    return map;
+  }
+
+  function firstSymbolLayer(map) {
+    const l = map.getStyle().layers.find(l => l.type === "symbol");
+    return l && l.id;
+  }
+
+  // 樣式一準備好就執行（不等所有圖磚下載完）
+  function onStyle(map, fn) {
+    let done = false;
+    const tryIt = () => { if (done) return true; try { fn(); done = true; } catch (e) { if (!/style is not done loading/i.test(e.message)) { console.error(e); done = true; } } return done; };
+    if (!tryIt()) { const iv = setInterval(() => { if (tryIt()) clearInterval(iv); }, 300); }
+  }
+
+  function topView(map) { map.easeTo({ pitch: 0, bearing: 0, duration: 900 }); }
+  function tiltView(map) { map.easeTo({ pitch: 60, bearing: -20, duration: 900 }); }
+  function taiwanView(map) { map.fitBounds(TW_BOUNDS, { padding: 20, pitch: 30, bearing: 0, duration: 1500 }); }
+
+  function fitPoints(map, coords, opts) {
+    if (!coords.length) return;
+    const b = coords.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
+    map.fitBounds(b, Object.assign({ padding: 60, maxZoom: 15.5, pitch: 50, bearing: -15, duration: 0 }, opts));
+  }
+
+  window.MapUtil = { createMap, topView, tiltView, taiwanView, fitPoints, onStyle, TAIWAN, TW_BOUNDS };
+})();

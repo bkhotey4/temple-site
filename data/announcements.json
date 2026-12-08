@@ -1,0 +1,6 @@
+{
+  "updatedAt": "2026-12-07T21:00:00+08:00",
+  "items": [
+    { "event_id": "annan-lantern-2027", "time": "2027-02-21T09:10:00+08:00", "level": "warn", "text": "（範例）進度延後約 30 分鐘，海佃里活動中心預計 9:00 抵達。", "delay_minutes": 30 }
+  ]
+}

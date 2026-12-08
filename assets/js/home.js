@@ -1,0 +1,144 @@
+/* 首頁：台灣地圖 + 活動列表 */
+(async function () {
+  T.initFontToggle();
+  const listEl = document.getElementById("list");
+  let data;
+  try { data = await T.loadData(); }
+  catch (e) { T.showLoadError(listEl, e); return; }
+
+  const events = data.events.slice().sort((a, b) => new Date(a.start) - new Date(b.start));
+  document.getElementById("updated").textContent =
+    "資料更新：" + T.solarText(new Date(data.updatedAt)) + "　" + (data.refreshNote || "");
+
+  // ---- 地圖 ----
+  const map = MapUtil.createMap("map", { bounds: MapUtil.TW_BOUNDS, pitch: 30, bearing: 0 });
+  window.HOME_MAP = map;
+  window.dispatchEvent(new Event("homemap"));
+  document.getElementById("view-top").onclick = () => MapUtil.topView(map);
+  document.getElementById("view-tilt").onclick = () => MapUtil.tiltView(map);
+  document.getElementById("view-taiwan").onclick = () => MapUtil.taiwanView(map);
+
+  for (const ev of events) {
+    const st = T.eventStatus(ev);
+    const el = document.createElement("div");
+    el.className = "marker-temple " + st.key;
+    el.textContent = (st.key === "live" ? "🔴 " : "🏮 ") + ev.temple.name.replace(/（.*?）/, "");
+    const s = new Date(ev.start);
+    const popup = new maplibregl.Popup({ offset: 18 }).setHTML(`
+      <b>${T.esc(ev.title)}</b><br>
+      ${T.esc(ev.temple.name)}<br>
+      ${T.solarText(s)}　${T.lunar(s).text}<br>
+      <span class="badge ${st.key}">${st.label}</span><br>
+      <a href="event.html?id=${encodeURIComponent(ev.id)}${keepNow()}">看活動詳情 ›</a>`);
+    new maplibregl.Marker({ element: el }).setLngLat([ev.temple.lng, ev.temple.lat]).setPopup(popup).addTo(map);
+  }
+
+  // 全台民俗慶典（觀光署公開資料）
+  if (window.OfficialFest) OfficialFest.render(document.getElementById("gov-fest"), { map, limit: 6 });
+
+  // ---- 篩選與列表 ----
+  const filters = [
+    { key: "all", label: "全部" },
+    { key: "weekend", label: "🎉 這個週末" },
+    { key: "live", label: "進行中" },
+    { key: "soon", label: "即將舉行" },
+    { key: "done", label: "已結束" }
+  ];
+  let cur = "all", region = "", q = "";
+  const regions = [...new Set(events.map(ev => (ev.region || "").slice(0, 3)))].filter(Boolean);
+  const rEl = document.getElementById("regions");
+  rEl.innerHTML = [`<button class="chip on" data-r="">全部縣市</button>`].concat(regions.map(r => `<button class="chip" data-r="${T.esc(r)}">${T.esc(r)}</button>`)).join("");
+  rEl.addEventListener("click", e => {
+    if (e.target.dataset.r === undefined) return;
+    region = e.target.dataset.r;
+    rEl.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.r === region));
+    render(true);
+  });
+  // 上方搜尋框同時搜「廟會活動」和「全台寺廟」
+  document.getElementById("q").addEventListener("input", e => {
+    q = e.target.value.trim(); render();
+    const tq = document.getElementById("tq");
+    if (tq) { tq.value = q; tq.dispatchEvent(new Event("input")); }
+  });
+  const fEl = document.getElementById("filters");
+  fEl.innerHTML = filters.map(f => `<button class="chip${f.key === cur ? " on" : ""}" data-k="${f.key}">${f.label}</button>`).join("");
+  fEl.addEventListener("click", e => {
+    const k = e.target.dataset.k; if (!k) return;
+    cur = k;
+    fEl.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.k === k));
+    render();
+  });
+
+  // 這個週末（週六 00:00 ～ 週一 00:00）
+  function weekendRange() {
+    const n = new Date(T.now().toLocaleString("en-US", { timeZone: "Asia/Taipei" }));
+    const dow = n.getDay(); const sat = new Date(n); sat.setHours(0, 0, 0, 0);
+    sat.setDate(sat.getDate() + (dow === 0 ? -1 : 6 - dow));
+    const mon = new Date(sat.getTime() + 2 * 864e5);
+    const off = T.now().getTime() - n.getTime();   // 換回真正時間
+    return [new Date(sat.getTime() + off), new Date(mon.getTime() + off), sat];
+  }
+  let here = null;
+  function render(fly) {
+    const [ws, we, satLocal] = weekendRange();
+    let rows = events.filter(ev =>
+      (cur === "all" || (cur === "weekend" ? (new Date(ev.start) < we && new Date(ev.end) >= ws) : T.eventStatus(ev).key === cur)) &&
+      (!region || (ev.region || "").startsWith(region)) &&
+      (!q || [ev.title, ev.temple.name, ev.region, ev.type, ev.temple.god].join(" ").includes(q)));
+    if (fly && rows.length) MapUtil.fitPoints(map, rows.map(ev => [ev.temple.lng, ev.temple.lat]), { maxZoom: 12, duration: 1200 });
+    if (here) rows = rows.slice().sort((a, b) => T.distM(here, [a.temple.lng, a.temple.lat]) - T.distM(here, [b.temple.lng, b.temple.lat]));
+    let pre = "";
+    if (cur === "weekend") {
+      const fs = window.Festivals ? Festivals.upcoming(10).filter(f => f.date >= satLocal && f.date < new Date(satLocal.getTime() + 2 * 864e5)) : [];
+      pre = `<div class="card muted">📅 ${satLocal.getMonth() + 1}/${satLocal.getDate()}（六）～ ${new Date(satLocal.getTime() + 864e5).getMonth() + 1}/${new Date(satLocal.getTime() + 864e5).getDate()}（日）
+        ${fs.length ? `<br>🎂 這個週末有：${fs.map(f => `<b>${T.esc(f.name)}</b>`).join("、")}` : ""}
+        ${rows.length ? "" : "<br>這個週末還沒有收錄的廟會活動。"}</div>`;
+    }
+    listEl.innerHTML = pre + (rows.length ? rows.map(card).join("") : cur === "weekend" ? "" : (q ? `<div class="card muted">「${T.esc(q)}」沒有廟會活動，下方是<b>全台寺廟</b>的搜尋結果 ↓</div>` : `<div class="card">目前沒有符合的活動。</div>`));
+    listEl.querySelectorAll("[data-fly]").forEach(b => b.addEventListener("click", e => {
+      e.preventDefault();
+      const ev = events.find(x => x.id === b.dataset.fly);
+      map.flyTo({ center: [ev.temple.lng, ev.temple.lat], zoom: 14.5, pitch: 60, bearing: -20, duration: 2000 });
+      document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
+  }
+
+  function card(ev) {
+    const s = new Date(ev.start), e = new Date(ev.end), st = T.eventStatus(ev);
+    const multi = T.shortDate(s) !== T.shortDate(e);
+    const color = (ev.theme && ev.theme.color) || "";
+    return `<a class="card event-card" style="border-left-color:${T.esc(color)}" href="${st.key === "done" && ev.recap && ev.recap.published ? "recap" : "event"}.html?id=${encodeURIComponent(ev.id)}${keepNow()}">
+      <span class="badge ${st.key}">${st.label}</span> <span class="badge">${T.esc(ev.type)}</span>
+      ${ev.demo ? '<span class="badge demo">示範</span>' : ""}
+      ${here ? `<span class="badge">📍 ${T.distText(T.distM(here, [ev.temple.lng, ev.temple.lat]))}</span>` : ""}
+      <h3>${T.esc(ev.title)}</h3>
+      <div class="meta">🏮 ${T.esc(ev.temple.name)}｜${T.esc(ev.region)}</div>
+      <div class="meta">📅 ${T.solarText(s)}${multi ? " ～ " + T.shortDate(e) : ""}　${T.lunar(s).text}</div>
+      <div class="btn-row" style="grid-template-columns:1fr 1fr">
+        <span class="btn small">${st.key === "done" && ev.recap && ev.recap.published ? "看成果回顧 ›" : "看詳情 ›"}</span>
+        <button class="btn small ghost" data-fly="${T.esc(ev.id)}">在地圖上看</button>
+      </div>
+    </a>`;
+  }
+  function keepNow() { return T.params.get("now") ? "&now=" + encodeURIComponent(T.params.get("now")) : ""; }
+
+  // 📍 離我近的活動排前面
+  const nb = document.getElementById("btn-near-ev");
+  if (nb) nb.onclick = () => {
+    if (!navigator.geolocation) { T.toast("這台裝置不支援定位"); return; }
+    navigator.geolocation.getCurrentPosition(p => { here = [p.coords.longitude, p.coords.latitude]; nb.textContent = "📍 已依距離排序"; render(); },
+      () => T.toast("無法取得位置"), { timeout: 10000 });
+  };
+  render();
+
+  // 最近的神明聖誕
+  if (window.Festivals) {
+    const f = Festivals.upcoming(120)[0];
+    const b = document.getElementById("fest-banner");
+    if (f && b) {
+      b.innerHTML = `<span style="font-size:1.8rem">🎂</span><span><b>${T.esc(f.name)}</b>　${f.days === 0 ? "就是今天！" : `還有 ${f.days} 天`}<br>
+        <span class="muted">${T.solarText(f.date)}　${T.lunar(f.date).text}　｜看全年聖誕行事曆 ›</span></span>`;
+      b.hidden = false;
+    }
+  }
+})();

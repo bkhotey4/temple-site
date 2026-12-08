@@ -1,0 +1,347 @@
+/* 📝 活動資料產生器：廟方填表、在地圖上點位置，產生 events.json 的一個活動區塊。
+   全部存在本機瀏覽器（localStorage），不上傳。 */
+(async function () {
+  T.initFontToggle();
+  const app = document.getElementById("app");
+  const SKEY = "builderState";
+  const POI = { food: "🍱 供餐", toilet: "🚻 廁所", parking: "🅿️ 停車", firstaid: "⛑️ 醫護" };
+  const STOP = { start: "起駕", stop: "停駕", rest: "午休／用餐", end: "回駕" };
+  const TYPES = ["遶境", "進香", "聖誕祝壽", "平安宴", "建醮", "迎王", "其他"];
+
+  const blank = () => ({
+    title: "", type: "遶境", region: "", start: "", end: "", summary: "", color: "#b3261e",
+    temple: { name: "", god: "", address: "", phone: "", facebook: "", lat: null, lng: null, registryId: "" },
+    stops: [], pois: [], traffic: [], sources: [], firstNote: ""
+  });
+  let S = Object.assign(blank(), T.store.get(SKEY, {}));
+  S.sources = S.sources || [];
+  const SRC = { district: "區公所／鄉鎮公所", village: "里辦公處", police: "警察局／分局", gov: "縣市政府", temple: "廟方網站", other: "其他" };
+  let pick = null;   // 目前要在地圖上設定位置的對象：{kind:"temple"} / {kind:"stops", i} / {kind:"pois", i}
+
+  // 名冊：輸入廟名就能帶出地址、主神、座標
+  let REG = [];
+  fetch("data/temples.json").then(r => r.json()).then(D => {
+    const F = {}; D.fields.forEach((f, i) => (F[f] = i));
+    REG = D.rows.map(r => ({ id: r[F.id], name: r[F.name], god: r[F.god], county: r[F.county], district: r[F.district],
+      address: r[F.address], phone: r[F.phone], lng: r[F.lng], lat: r[F.lat] }));
+  }).catch(() => {});
+
+  const save = () => { T.store.set(SKEY, S); renderCheck(); drawMap(); };
+  const iso = v => (v ? (v.length === 16 ? v + ":00" : v) + "+08:00" : "");
+  const local = v => (v ? String(v).slice(0, 16) : "");
+
+  function eventId() {
+    const d = (S.start || "").slice(0, 10).replace(/-/g, "") || "date";
+    return (S.temple.registryId ? "t" + S.temple.registryId : "temple") + "-" + d;
+  }
+  function toEvent() {
+    const t = S.temple;
+    return {
+      id: eventId(), title: S.title.trim(), type: S.type, region: S.region.trim(),
+      start: iso(S.start), end: iso(S.end), summary: S.summary.trim(), theme: { color: S.color },
+      temple: Object.assign({ name: t.name.trim(), god: t.god.trim(), address: t.address.trim(), phone: t.phone.trim(), lat: t.lat, lng: t.lng, facebook: t.facebook.trim() },
+        t.registryId ? { registryId: String(t.registryId) } : {}),
+      delayMinutes: 0, announcements: [],
+      stops: S.stops.map(s => Object.assign({ name: s.name.trim(), eta: iso(s.eta), lat: s.lat, lng: s.lng, type: s.type, note: s.note.trim() },
+        s.join ? { join: true, joinNote: (s.joinNote || "").trim() } : {})),
+      pois: S.pois.map(p => ({ type: p.type, name: p.name.trim(), lat: p.lat, lng: p.lng, note: p.note.trim() })),
+      traffic: S.traffic.map(x => Object.assign({ road: x.road.trim(), time: x.time.trim(), detour: x.detour.trim() },
+        x.source.trim() ? { source: { title: x.sourceTitle?.trim() || "原始公告", url: x.source.trim() } } : {})),
+      sources: S.sources.filter(x => x.url.trim()).map(x => ({ kind: x.kind, name: x.name.trim(), url: x.url.trim() })),
+      updatedAt: new Date().toISOString(),
+      credit: t.name ? `本頁由${t.name.trim()}提供資料` : ""
+    };
+  }
+
+  // ---------- 畫面 ----------
+  app.innerHTML = `
+    <section class="card"><h2>🙌 怎麼用</h2>
+      <ol class="muted" style="padding-left:1.2em;margin:0">
+        <li>輸入廟名，從清單選你的廟，地址和位置會自動帶入</li>
+        <li>填活動名稱和時間</li>
+        <li>按「＋ 新增一站」，再到地圖上點那一站的位置</li>
+        <li>按「👀 預覽活動頁」看信眾看到的樣子，沒問題就下載資料檔交給我們</li>
+      </ol></section>
+    <section class="card" id="sec-temple"></section>
+    <section class="card" id="sec-event"></section>
+    <section class="card" id="sec-stops"></section>
+    <section class="card" id="sec-pois"></section>
+    <section class="card" id="sec-traffic"></section>
+    <section class="card" id="sec-sources"></section>
+    <section class="card" id="sec-check"></section>
+    <div class="side"><section class="card"><h2>📍 地圖</h2>
+      <div id="pick-hint" class="eta-box" style="display:none"></div>
+      <div id="map" class="map"></div>
+      <div class="legend"><i>⛩️ 廟</i><i>數字＝停駕順序</i><i>可以拖曳標記微調位置</i></div></section></div>`;
+
+  const inp = (k, v, ph, type) => `<input class="in" data-k="${k}" type="${type || "text"}" value="${T.esc(v ?? "")}" placeholder="${T.esc(ph || "")}">`;
+  const pickBtn = (kind, i, has) => `<button class="btn small ${has ? "ghost" : ""}" data-pick="${kind}" data-i="${i ?? ""}">${has ? "📍 改位置" : "📍 在地圖上點"}</button>`;
+
+  function renderTemple() {
+    const t = S.temple;
+    document.getElementById("sec-temple").innerHTML = `<h2>⛩️ 廟的資料</h2>
+      <label class="field">廟名（打字會出現名冊上的廟）
+        <input class="in" id="t-search" data-k="temple.name" value="${T.esc(t.name)}" placeholder="例如：安南示範宮" autocomplete="off"></label>
+      <ul id="t-sug" class="sug"></ul>
+      ${t.registryId ? `<p class="muted">✅ 已對應政府寺廟名冊（編號 ${T.esc(t.registryId)}），寺廟介紹頁會自動連到這場活動。</p>` : ""}
+      <label class="field">主祀神明 ${inp("temple.god", t.god, "例如：天上聖母")}</label>
+      <label class="field">地址 ${inp("temple.address", t.address)}</label>
+      <label class="field">電話 ${inp("temple.phone", t.phone, "", "tel")}</label>
+      <label class="field">臉書粉專網址（選填） ${inp("temple.facebook", t.facebook, "https://www.facebook.com/…", "url")}</label>
+      <div>廟的位置：${t.lat ? `<b>已設定</b>` : `<span class="warn-text">還沒設定</span>`}　${pickBtn("temple", "", !!t.lat)}</div>`;
+    const q = document.getElementById("t-search"), sug = document.getElementById("t-sug");
+    q.addEventListener("input", () => {
+      const v = q.value.trim();
+      if (v.length < 2 || !REG.length) { sug.innerHTML = ""; return; }
+      const hits = REG.filter(r => r.name.includes(v)).slice(0, 8);
+      sug.innerHTML = hits.map(r => `<li><button data-reg="${T.esc(r.id)}"><b>${T.esc(r.name)}</b>　<span class="muted">${T.esc((r.county || "") + (r.district || ""))}・${T.esc(r.god || "")}</span></button></li>`).join("");
+    });
+    sug.addEventListener("click", e => {
+      const b = e.target.closest("[data-reg]"); if (!b) return;
+      const r = REG.find(x => String(x.id) === b.dataset.reg);
+      Object.assign(S.temple, { name: r.name, god: r.god || "", address: r.address || "", phone: r.phone || "", registryId: r.id,
+        lat: r.lat ?? null, lng: r.lng ?? null });
+      if (!S.region) S.region = (r.county || "") + (r.district || "");
+      renderTemple(); renderEvent(); save();
+      if (r.lat) map.flyTo({ center: [r.lng, r.lat], zoom: 15 });
+    });
+  }
+
+  function renderEvent() {
+    document.getElementById("sec-event").innerHTML = `<h2>🏮 活動</h2>
+      <label class="field">活動名稱 ${inp("title", S.title, "例如：2027 元宵平安遶境")}</label>
+      <label class="field">類型 <select class="in" data-k="type">${TYPES.map(x => `<option${x === S.type ? " selected" : ""}>${x}</option>`).join("")}</select></label>
+      <label class="field">地區 ${inp("region", S.region, "例如：臺南市安南區")}</label>
+      <label class="field">開始時間 ${inp("start", local(S.start), "", "datetime-local")}</label>
+      <label class="field">結束時間 ${inp("end", local(S.end), "", "datetime-local")}</label>
+      <p class="muted" id="lunar-hint"></p>
+      <label class="field">一段話介紹 <textarea class="in" data-k="summary" rows="3" placeholder="例如：恭迎主神出巡，繞行轄內六里，歡迎信眾沿途參拜。">${T.esc(S.summary)}</textarea></label>`;
+    lunarHint();
+  }
+  function lunarHint() {
+    const el = document.getElementById("lunar-hint"); if (!el) return;
+    el.textContent = S.start ? `${T.lunar(new Date(iso(S.start))).text}（網頁會自動顯示，不用自己算）` : "";
+  }
+
+  function renderStops() {
+    document.getElementById("sec-stops").innerHTML = `<h2>🚩 路線與停駕點</h2>
+      <p class="muted">照順序一站一站加。時間填「預計抵達」，當天有延誤只要在試算表填延後幾分鐘，全部時間會自動往後推。</p>
+      ${S.stops.map((s, i) => `<div class="b-row${pick && pick.kind === "stops" && pick.i === i ? " picking" : ""}">
+        <div class="b-head"><span class="num">${i + 1}</span>
+          <select class="in" data-k="stops.${i}.type">${Object.entries(STOP).map(([k, v]) => `<option value="${k}"${k === s.type ? " selected" : ""}>${v}</option>`).join("")}</select>
+          <button class="btn small ghost" data-up="stops" data-i="${i}" aria-label="往上移"${i ? "" : " disabled"}>⬆️</button>
+          <button class="btn small ghost" data-del="stops" data-i="${i}" aria-label="刪除">✖️</button></div>
+        <label class="field">地點名稱 ${inp(`stops.${i}.name`, s.name, "例如：海佃里活動中心")}</label>
+        <label class="field">預計抵達 ${inp(`stops.${i}.eta`, local(s.eta), "", "datetime-local")}</label>
+        <label class="field">備註（選填） ${inp(`stops.${i}.note`, s.note, "例如：設香案接駕、供餐")}</label>
+        <label class="check"><input type="checkbox" class="in" data-k="stops.${i}.join"${s.join ? " checked" : ""}> 適合信眾在這裡加入隨香</label>
+        ${s.join ? `<label class="field">怎麼會合 ${inp(`stops.${i}.joinNote`, s.joinNote, "例如：活動中心前空地好會合")}</label>` : ""}
+        <div>${s.lat ? "位置 <b>已設定</b>" : `<span class="warn-text">還沒設定位置</span>`}　${pickBtn("stops", i, !!s.lat)}</div>
+      </div>`).join("")}
+      <button class="btn" id="add-stop" style="width:100%">＋ 新增一站（接著在地圖上點位置）</button>`;
+  }
+
+  function renderPois() {
+    document.getElementById("sec-pois").innerHTML = `<h2>🍱 供餐、廁所、停車、醫護（選填）</h2>
+      <p class="muted">當天志工可以用試算表把狀態改成「供餐中／已發完」，名稱要和這裡一樣。</p>
+      ${S.pois.map((p, i) => `<div class="b-row${pick && pick.kind === "pois" && pick.i === i ? " picking" : ""}">
+        <div class="b-head"><select class="in" data-k="pois.${i}.type">${Object.entries(POI).map(([k, v]) => `<option value="${k}"${k === p.type ? " selected" : ""}>${v}</option>`).join("")}</select>
+          <button class="btn small ghost" data-del="pois" data-i="${i}" aria-label="刪除">✖️</button></div>
+        <label class="field">名稱 ${inp(`pois.${i}.name`, p.name, "例如：午餐供餐點")}</label>
+        <label class="field">說明 ${inp(`pois.${i}.note`, p.note, "例如：11:30–13:00 素食便當")}</label>
+        <div>${p.lat ? "位置 <b>已設定</b>" : `<span class="warn-text">還沒設定位置</span>`}　${pickBtn("pois", i, !!p.lat)}</div>
+      </div>`).join("")}
+      <button class="btn ghost" id="add-poi" style="width:100%">＋ 新增一個地點</button>`;
+  }
+
+  function renderTraffic() {
+    document.getElementById("sec-traffic").innerHTML = `<h2>🚧 交通管制（選填）</h2>
+      <p class="muted">請附上警察局或公所的原始公告連結，信眾才知道是官方消息。</p>
+      ${S.traffic.map((x, i) => `<div class="b-row">
+        <div class="b-head"><b>管制 ${i + 1}</b><button class="btn small ghost" data-del="traffic" data-i="${i}" aria-label="刪除">✖️</button></div>
+        <label class="field">路段 ${inp(`traffic.${i}.road`, x.road, "例如：海佃路三段")}</label>
+        <label class="field">時間 ${inp(`traffic.${i}.time`, x.time, "例如：2/21 08:00–10:00")}</label>
+        <label class="field">替代道路 ${inp(`traffic.${i}.detour`, x.detour, "例如：改走安和路")}</label>
+        <label class="field">原始公告連結 ${inp(`traffic.${i}.source`, x.source, "https://…", "url")}</label>
+        <label class="field">公告單位（選填） ${inp(`traffic.${i}.sourceTitle`, x.sourceTitle, "例如：臺南市政府警察局第三分局")}</label>
+      </div>`).join("")}
+      <button class="btn ghost" id="add-traffic" style="width:100%">＋ 新增管制路段</button>`;
+  }
+
+  function renderSources() {
+    document.getElementById("sec-sources").innerHTML = `<h2>📌 相關官方來源（選填）</h2>
+      <p class="muted">區公所、里辦公處、警察分局如果也有公告這場活動，把網址貼在這裡。信眾可以一鍵看原文，系統也會每 3 天檢查這些網頁有沒有新消息、提醒你更新。廟方臉書已經在上面填過，不用重複。</p>
+      ${S.sources.map((x, i) => `<div class="b-row">
+        <div class="b-head"><select class="in" data-k="sources.${i}.kind">${Object.entries(SRC).map(([k, v]) => `<option value="${k}"${k === x.kind ? " selected" : ""}>${v}</option>`).join("")}</select>
+          <button class="btn small ghost" data-del="sources" data-i="${i}" aria-label="刪除">✖️</button></div>
+        <label class="field">名稱 ${inp(`sources.${i}.name`, x.name, "例如：臺南市安南區公所")}</label>
+        <label class="field">網址 ${inp(`sources.${i}.url`, x.url, "https://…", "url")}</label>
+      </div>`).join("")}
+      <button class="btn ghost" id="add-source" style="width:100%">＋ 新增官方來源</button>`;
+  }
+
+  function problems() {
+    const out = [], warn = [];
+    const t = S.temple;
+    if (!t.name.trim()) out.push("還沒填廟名");
+    if (!t.lat) warn.push("廟的位置還沒設定");
+    if (!S.title.trim()) out.push("還沒填活動名稱");
+    if (!S.start || !S.end) out.push("開始、結束時間要填");
+    else if (S.end <= S.start) out.push("結束時間要比開始晚");
+    if (S.stops.length < 2) out.push("至少要有 2 站（起駕和回駕）");
+    S.stops.forEach((s, i) => {
+      if (!s.name.trim()) out.push(`第 ${i + 1} 站沒有名稱`);
+      if (!s.eta) out.push(`第 ${i + 1} 站沒有時間`);
+      if (!s.lat) out.push(`第 ${i + 1} 站沒有位置`);
+      if (i && s.eta && S.stops[i - 1].eta && s.eta < S.stops[i - 1].eta) warn.push(`第 ${i + 1} 站的時間比上一站早，順序對嗎？`);
+      if (s.eta && S.start && S.end && (s.eta < S.start || s.eta > S.end)) warn.push(`第 ${i + 1} 站的時間不在活動時間內`);
+    });
+    S.pois.forEach((p, i) => { if (!p.name.trim() || !p.lat) warn.push(`設施 ${i + 1} 缺名稱或位置`); });
+    S.traffic.forEach((x, i) => { if (!x.source.trim()) warn.push(`管制 ${i + 1} 建議附上原始公告連結`); });
+    if (!S.temple.facebook.trim() && !S.sources.length) warn.push("建議填廟方臉書或官方來源，信眾才知道去哪看最新消息");
+    return { out, warn };
+  }
+
+  function renderCheck() {
+    const { out, warn } = problems();
+    const ok = !out.length;
+    const el = document.getElementById("sec-check");
+    el.innerHTML = `<h2>✅ 檢查與產生</h2>
+      ${ok ? `<p>👍 必填的都填好了。${warn.length ? "以下是小提醒：" : ""}</p>` : `<p class="warn-text">還差這些：</p><ul>${out.map(x => `<li>${T.esc(x)}</li>`).join("")}</ul>`}
+      ${warn.length ? `<ul class="muted">${warn.map(x => `<li>${T.esc(x)}</li>`).join("")}</ul>` : ""}
+      <div class="btn-row">
+        <button class="btn" id="b-preview"${ok ? "" : " disabled"}>👀 預覽活動頁</button>
+        <button class="btn ghost" id="b-poster"${ok ? "" : " disabled"}>🖨️ 預覽 QR 海報</button>
+        <button class="btn ghost" id="b-download"${ok ? "" : " disabled"}>⬇️ 下載資料檔</button>
+        <button class="btn ghost" id="b-copy"${ok ? "" : " disabled"}>📋 複製資料</button>
+      </div>
+      <h3 style="margin-top:18px">📢 當天公告用的試算表</h3>
+      <p class="muted">下載範本後匯入 Google 試算表，當天在手機上加一列就能發公告、改延誤時間、改供餐狀態。</p>
+      <button class="btn ghost small" id="b-sheet">⬇️ 下載公告試算表範本</button>
+      <p style="margin-top:18px"><button class="btn ghost small" id="b-reset">🗑️ 清空重來</button></p>`;
+    if (!ok) return;
+    const store = () => T.store.set("draftEvent", toEvent());
+    el.querySelector("#b-preview").onclick = () => { store(); window.open(`event.html?id=${encodeURIComponent(eventId())}&draft=1`, "_blank"); };
+    el.querySelector("#b-poster").onclick = () => { store(); window.open(`poster.html?id=${encodeURIComponent(eventId())}&draft=1`, "_blank"); };
+    el.querySelector("#b-download").onclick = () => T.download(JSON.stringify(toEvent(), null, 2), `${eventId()}.json`, "application/json");
+    el.querySelector("#b-copy").onclick = async () => {
+      try { await navigator.clipboard.writeText(JSON.stringify(toEvent(), null, 2)); T.toast("已複製，可以直接貼到 LINE 傳給我們"); }
+      catch (e) { T.toast("這個瀏覽器不能自動複製，請改用下載"); }
+    };
+  }
+
+  function sheetTemplate() {
+    const id = eventId();
+    const day = (S.start || "2027-01-01").slice(0, 10);
+    const rows = [["event_id", "time", "level", "text", "delay_minutes", "poi", "status"],
+      [id, `${day}T06:00:00+08:00`, "info", "今天準時 7:00 起駕，歡迎沿途參拜。", "", "", ""],
+      [id, `${day}T09:10:00+08:00`, "warn", "進度延後約 30 分鐘。", "30", "", ""]];
+    const food = S.pois.find(p => p.type === "food");
+    if (food) rows.push([id, `${day}T12:40:00+08:00`, "", "", "", food.name, "soldout"]);
+    const csv = rows.map(r => r.map(c => /[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c).join(",")).join("\n");
+    T.download("﻿" + csv, "公告試算表範本.csv", "text/csv");
+  }
+
+  // ---------- 事件 ----------
+  app.addEventListener("input", e => {
+    const el = e.target.closest(".in[data-k]"); if (!el) return;
+    const path = el.dataset.k.split(".");
+    let o = S; for (let i = 0; i < path.length - 1; i++) o = o[path[i]];
+    const last = path[path.length - 1];
+    o[last] = el.type === "checkbox" ? el.checked : el.value;
+    if (el.dataset.k === "temple.name") S.temple.registryId = "";
+    if (el.type === "checkbox") renderStops();
+    if (el.dataset.k === "start") lunarHint();
+    save();
+  });
+  app.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.id === "add-stop") {
+      const prev = S.stops[S.stops.length - 1];
+      S.stops.push({ name: "", eta: prev ? prev.eta : S.start, type: S.stops.length ? "stop" : "start", note: "", join: false, joinNote: "", lat: null, lng: null });
+      setPick({ kind: "stops", i: S.stops.length - 1 }); renderStops(); save();
+    } else if (b.id === "add-poi") {
+      S.pois.push({ type: "food", name: "", note: "", lat: null, lng: null });
+      setPick({ kind: "pois", i: S.pois.length - 1 }); renderPois(); save();
+    } else if (b.id === "add-source") {
+      S.sources.push({ kind: "district", name: "", url: "" }); renderSources(); save();
+    } else if (b.id === "add-traffic") {
+      S.traffic.push({ road: "", time: "", detour: "", source: "", sourceTitle: "" }); renderTraffic(); save();
+    } else if (b.dataset.pick) {
+      setPick({ kind: b.dataset.pick, i: b.dataset.i === "" ? null : Number(b.dataset.i) });
+      if (window.innerWidth < 1000) document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "center" });
+    } else if (b.dataset.del) {
+      const k = b.dataset.del, i = Number(b.dataset.i);
+      S[k].splice(i, 1); pick = null; setPick(null); rerenderList(k); save();
+    } else if (b.dataset.up) {
+      const i = Number(b.dataset.i);
+      [S.stops[i - 1], S.stops[i]] = [S.stops[i], S.stops[i - 1]]; renderStops(); save();
+    } else if (b.id === "b-sheet") sheetTemplate();
+    else if (b.id === "b-reset") {
+      if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "確定要清空？再按一次"; return; }
+      S = blank(); pick = null; setPick(null); renderAll(); save();
+    }
+  });
+  const rerenderList = k => (k === "stops" ? renderStops() : k === "pois" ? renderPois() : k === "sources" ? renderSources() : renderTraffic());
+
+  function label(p) {
+    if (!p) return "";
+    if (p.kind === "temple") return "廟的位置";
+    if (p.kind === "stops") return `第 ${p.i + 1} 站「${S.stops[p.i].name || "未命名"}」`;
+    return `設施「${S.pois[p.i].name || "未命名"}」`;
+  }
+  function setPick(p) {
+    pick = p;
+    const h = document.getElementById("pick-hint");
+    if (p) { h.style.display = ""; h.innerHTML = `👆 請在地圖上點一下：<b>${T.esc(label(p))}</b>　<button class="btn small ghost" id="pick-cancel">取消</button>`;
+      h.querySelector("#pick-cancel").onclick = () => setPick(null);
+      map.getCanvas().style.cursor = "crosshair";
+    } else { h.style.display = "none"; map.getCanvas().style.cursor = ""; }
+    document.querySelectorAll(".b-row.picking").forEach(x => x.classList.remove("picking"));
+  }
+
+  // ---------- 地圖 ----------
+  const t0 = S.temple.lat ? { center: [S.temple.lng, S.temple.lat], zoom: 14.5 } : { bounds: MapUtil.TW_BOUNDS };
+  const map = MapUtil.createMap("map", Object.assign({ pitch: 0, bearing: 0, terrain: false }, t0));
+  let markers = [];
+  map.on("click", e => {
+    if (!pick) return;
+    const ll = { lng: +e.lngLat.lng.toFixed(5), lat: +e.lngLat.lat.toFixed(5) };
+    const target = pick.kind === "temple" ? S.temple : S[pick.kind][pick.i];
+    if (!target) return setPick(null);
+    Object.assign(target, ll);
+    const k = pick.kind; setPick(null);
+    // 自動接著設定下一個還沒有位置的點，一路點下去
+    if (k !== "temple") { const n = S[k].findIndex(x => !x.lat); if (n >= 0) setPick({ kind: k, i: n }); }
+    if (k === "temple") renderTemple(); else rerenderList(k);
+    save();
+  });
+  function mk(html, cls, ll, onDrag) {
+    const el = document.createElement("div"); el.className = cls; el.innerHTML = html;
+    const m = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(ll).addTo(map);
+    m.on("dragend", () => { const p = m.getLngLat(); onDrag(+p.lng.toFixed(5), +p.lat.toFixed(5)); });
+    markers.push(m);
+  }
+  function drawMap() {
+    markers.forEach(m => m.remove()); markers = [];
+    const t = S.temple;
+    if (t.lat) mk("⛩️ " + T.esc(t.name || "廟"), "marker-temple", [t.lng, t.lat], (lng, lat) => { Object.assign(t, { lng, lat }); T.store.set(SKEY, S); });
+    S.stops.forEach((s, i) => { if (s.lat) mk(String(i + 1), "marker-stop", [s.lng, s.lat], (lng, lat) => { Object.assign(s, { lng, lat }); T.store.set(SKEY, S); drawLine(); }); });
+    S.pois.forEach(p => { if (p.lat) mk((POI[p.type] || "📍").split(" ")[0], "marker-poi", [p.lng, p.lat], (lng, lat) => { Object.assign(p, { lng, lat }); T.store.set(SKEY, S); }); });
+    drawLine();
+  }
+  function drawLine() {
+    const coords = S.stops.filter(s => s.lat).map(s => [s.lng, s.lat]);
+    const data = { type: "Feature", geometry: { type: "LineString", coordinates: coords.length > 1 ? coords : [] } };
+    MapUtil.onStyle(map, () => {
+      if (map.getSource("b-line")) map.getSource("b-line").setData(data);
+      else {
+        map.addSource("b-line", { type: "geojson", data });
+        map.addLayer({ id: "b-line", type: "line", source: "b-line", paint: { "line-color": "#b3261e", "line-width": 5, "line-opacity": .8 } });
+      }
+    });
+  }
+
+  function renderAll() { renderTemple(); renderEvent(); renderStops(); renderPois(); renderTraffic(); renderSources(); renderCheck(); drawMap(); }
+  renderAll();
+})();

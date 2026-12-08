@@ -1,0 +1,17 @@
+# Cloudflare Pages 用（GitHub Pages 會忽略這個檔）
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(), microphone=()
+
+/assets/vendor/*
+  Cache-Control: public, max-age=2592000, immutable
+
+/assets/*
+  Cache-Control: public, max-age=86400
+
+/data/*
+  Cache-Control: public, max-age=600, must-revalidate
+
+/sw.js
+  Cache-Control: no-cache

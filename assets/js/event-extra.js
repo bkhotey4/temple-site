@@ -1,0 +1,212 @@
+/* 活動頁的信眾功能：轎到前提醒、加入隨香、設施狀態、鞭炮人潮預警、遠端看熱鬧 */
+(function () {
+  const start = () => run(window.__EV);
+  if (window.__EV) start(); else window.addEventListener("ev-ready", start, { once: true });
+
+  function run(C) {
+    const { ev, stops, map } = C;
+    const $ = id => document.getElementById(id);
+    const watch = T.params.get("mode") === "watch";
+    const tt = d => (C.multi ? T.shortDate(d) + " " : "") + T.timeText(d);
+
+    // ========== 10. 遠端看熱鬧 ==========
+    if (watch) {
+      document.body.classList.add("watch-mode");
+      document.querySelectorAll(".ex-practical").forEach(el => el.remove());
+      const photos = ev.livePhotos || (ev.recap && ev.recap.photos) || [];
+      const anns = ev.announcements || [];
+      const box = document.createElement("section");
+      box.className = "card";
+      box.innerHTML = `<h2>👀 外地親友看熱鬧</h2>
+        <p class="muted">這個畫面專門給不在現場的家人朋友：神轎大概到哪、最新消息、現場照片。進行中每 5 分鐘自動更新。</p>
+        ${anns.length ? `<h3>📢 最新消息</h3><ul class="ann-list">${anns.slice(0, 5).map(a => `<li><span class="when">${T.shortDate(new Date(a.time))} ${T.timeText(new Date(a.time))}</span> ${T.esc(a.text)}${T.annSrc(a)}</li>`).join("")}</ul>` : ""}
+        ${photos.length ? `<h3>📷 現場照片</h3><div class="gallery">${photos.map(p => `<figure><img loading="lazy" src="${T.esc(p.src)}" alt=""><figcaption>${p.time ? T.timeText(new Date(p.time)) + " " : ""}${T.esc(p.caption || "")}</figcaption></figure>`).join("")}</div>` : ""}
+        <div class="btn-row"><a class="btn line" href="${T.lineShareUrl(T.shareUrl(ev, "watch"), ev.title + "（即時看熱鬧）")}" target="_blank" rel="noopener">分享這個畫面到 LINE</a>
+        <a class="btn ghost" href="event.html?id=${encodeURIComponent(ev.id)}">看完整活動資訊</a></div>`;
+      const hero = document.querySelector(".hero");
+      hero.after(box);
+      if (T.eventStatus(ev).key === "live" && !T.params.get("now")) setTimeout(() => location.reload(), 5 * 60000);
+      return;   // 遠端模式不顯示現場用的功能
+    }
+
+    // ========== 1. 轎到前提醒 ==========
+    const KEY = "remind:" + ev.id;
+    const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    $("ex-remind").innerHTML = `<section class="card remind">
+      <h2>🔔 轎到前提醒</h2>
+      <p class="muted">選一個你要等的地方，神轎快到時提醒你，不用整天站著等。</p>
+      <label class="field">在哪裡等？
+        <select id="rm-where">
+          ${stops.map((s, i) => `<option value="stop:${i}">${i + 1}. ${T.esc(s.name)}（預計 ${tt(s.adj)}）</option>`).join("")}
+          <option value="here">📍 用我現在的位置（找路線上最近的點）</option>
+        </select></label>
+      <label class="field">提早多久提醒？
+        <select id="rm-min"><option value="15">15 分鐘前</option><option value="30" selected>30 分鐘前</option><option value="60">1 小時前</option></select></label>
+      <div class="eta-box" id="rm-eta"></div>
+      <div class="btn-row">
+        <button class="btn" id="rm-notify">🔔 開啟提醒</button>
+        <button class="btn ghost" id="rm-ics">📅 加入手機行事曆</button>
+      </div>
+      <p class="muted" style="font-size:.85rem">「開啟提醒」需要讓這個網頁開著；「加入手機行事曆」關掉網頁也會響。時間是依時間表和最新公告推估，若有延後，再打開這頁會自動重算並提示。</p>
+    </section>`;
+
+    let target = null; // {type, idx | lng/lat, label}
+    if (saved) {
+      $("rm-min").value = String(saved.minutes || 30);
+      if (saved.type === "stop") $("rm-where").value = "stop:" + saved.idx;
+      target = saved;
+    } else {
+      // 預設選「下一個還沒到的停駕點」
+      const nx = stops.findIndex(s => s.adj > T.now());
+      target = { type: "stop", idx: nx >= 0 ? nx : stops.length - 1 };
+    }
+    if (target.type === "stop") $("rm-where").value = "stop:" + target.idx;
+
+    function etaFor(t) {
+      if (!t) return null;
+      if (t.type === "stop") { const s = stops[t.idx]; return s ? { time: s.adj, label: s.name } : null; }
+      // 自己的位置：投影到路線（停駕點連線）上，按比例內插時間
+      let best = null;
+      for (let i = 0; i < stops.length - 1; i++) {
+        const a = [stops[i].lng, stops[i].lat], b = [stops[i + 1].lng, stops[i + 1].lat];
+        const k = Math.cos(t.lat * Math.PI / 180);
+        const ax = a[0] * k, ay = a[1], bx = b[0] * k, by = b[1], px = t.lng * k, py = t.lat;
+        const L = (bx - ax) ** 2 + (by - ay) ** 2;
+        const f = L ? Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / L)) : 0;
+        const q = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+        const d = T.distM([t.lng, t.lat], q);
+        if (!best || d < best.d) best = { d, i, f, q };
+      }
+      if (!best) return null;
+      const ta = stops[best.i].adj.getTime(), tb = stops[best.i + 1].adj.getTime();
+      return { time: new Date(ta + (tb - ta) * best.f), label: `你附近的路段（距離約 ${T.distText(best.d)}，介於「${stops[best.i].name}」和「${stops[best.i + 1].name}」之間）`, far: best.d > 1500 };
+    }
+
+    function showEta() {
+      const e = etaFor(target), m = Number($("rm-min").value);
+      if (!e) { $("rm-eta").textContent = ""; return; }
+      const remind = new Date(e.time.getTime() - m * 60000);
+      const left = Math.round((e.time - T.now()) / 60000);
+      $("rm-eta").innerHTML = `🛕 神轎預計 <b>${tt(e.time)}</b> 到 ${T.esc(e.label)}<br>
+        ${left > 0 ? `⏰ 會在 <b>${tt(remind)}</b> 提醒你（還有 ${left >= 60 ? Math.floor(left / 60) + " 小時 " : ""}${left % 60} 分鐘神轎才到）` : "神轎預計已經經過這裡了。"}
+        ${e.far ? `<br><span class="warn-text">你離遶境路線有點遠，時間只能參考。</span>` : ""}`;
+      return e;
+    }
+    // 之前設過、但公告延後導致時間改變 → 提示
+    if (saved && saved.eta) {
+      const e = etaFor(saved);
+      if (e && Math.abs(e.time - new Date(saved.eta)) >= 5 * 60000) {
+        T.toast(`⚠️ 時間有變！神轎改為 ${T.timeText(e.time)} 到（原本 ${T.timeText(new Date(saved.eta))}）`);
+        $("rm-eta").insertAdjacentHTML("beforebegin", `<div class="changed">⚠️ 因為行程延後／提前，神轎改為 <b>${T.timeText(e.time)}</b> 到（原本 ${T.timeText(new Date(saved.eta))}）。提醒時間已自動更新${saved.ics ? "；手機行事曆請重新加入一次" : ""}。</div>`);
+      }
+    }
+    showEta();
+    $("rm-min").onchange = () => { showEta(); save(); };
+    $("rm-where").onchange = () => {
+      const v = $("rm-where").value;
+      if (v === "here") {
+        if (!navigator.geolocation) { T.toast("這台裝置不支援定位"); return; }
+        $("rm-eta").textContent = "定位中…";
+        navigator.geolocation.getCurrentPosition(p => {
+          target = { type: "point", lng: p.coords.longitude, lat: p.coords.latitude };
+          showEta(); save();
+        }, () => { $("rm-eta").textContent = "無法取得位置，請改選一個停駕點。"; }, { enableHighAccuracy: true, timeout: 10000 });
+      } else { target = { type: "stop", idx: Number(v.split(":")[1]) }; showEta(); save(); }
+    };
+    function save(extra) {
+      const e = etaFor(target); if (!e) return;
+      const o = Object.assign({}, target, { minutes: Number($("rm-min").value), eta: e.time.toISOString() }, saved && saved.ics ? { ics: true } : {}, extra || {});
+      localStorage.setItem(KEY, JSON.stringify(o));
+      schedule();
+    }
+
+    let timer = null;
+    function schedule() {
+      clearTimeout(timer);
+      const o = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (!o || !o.notify || !("Notification" in window) || Notification.permission !== "granted") return;
+      const e = etaFor(o); if (!e) return;
+      const wait = e.time.getTime() - o.minutes * 60000 - Date.now();
+      if (T.params.get("now")) return;     // 模擬時間時不真的通知
+      if (wait < 0 && e.time > Date.now()) return fire(e);
+      if (wait > 0 && wait < 2 ** 31) timer = setTimeout(() => fire(e), wait);
+    }
+    function fire(e) {
+      try {
+        new Notification("🛕 神轎快到了！", { body: `預計 ${T.timeText(e.time)} 到 ${e.label.slice(0, 40)}`, icon: "assets/icons/icon-192.png", tag: KEY });
+      } catch (err) { T.toast("🛕 神轎快到了！預計 " + T.timeText(e.time)); }
+    }
+    schedule();
+    $("rm-notify").onclick = async () => {
+      if (!("Notification" in window)) { T.toast("這個瀏覽器不支援通知，請改用「加入手機行事曆」"); return; }
+      const p = await Notification.requestPermission();
+      if (p !== "granted") { T.toast("沒有允許通知，請改用「加入手機行事曆」"); return; }
+      save({ notify: true });
+      T.toast("✅ 已開啟提醒，請讓這個網頁保持開著");
+    };
+    $("rm-ics").onclick = () => {
+      const e = etaFor(target); if (!e) return;
+      const m = Number($("rm-min").value);
+      T.download(T.ics([{ uid: KEY + "-" + e.time.getTime(), start: e.time, title: `🛕 神轎預計到：${ev.title}`,
+        desc: `${e.label}\n預計 ${T.timeText(e.time)}（依時間表推估，實際以現場為準）\n${C.url}`, url: C.url, location: target.type === "stop" ? stops[target.idx].name : "", alarms: [m] }]), `轎到提醒_${ev.id}.ics`);
+      save({ ics: true });
+    };
+
+    // ========== 2. 哪裡可以加入隨香 ==========
+    const parks = (ev.pois || []).filter(p => p.type === "parking");
+    let joins = stops.filter(s => s.join);
+    if (!joins.length) joins = stops.filter(s => s.type === "stop" || s.type === "rest");
+    if (joins.length) {
+      $("ex-join").innerHTML = `<section class="card">
+        <h2>🙋 哪裡可以加入隨香</h2>
+        <p class="muted">外地來的信眾可以在這些點會合、加入隊伍。</p>
+        ${joins.map(s => {
+          const near = parks.map(p => ({ p, d: T.distM([s.lng, s.lat], [p.lng, p.lat]) })).sort((a, b) => a.d - b.d)[0];
+          return `<div class="join-item">
+            <b>${T.esc(s.name)}</b>　<span class="dist">${tt(s.adj)} 左右到</span><br>
+            ${s.joinNote ? T.esc(s.joinNote) + "<br>" : ""}
+            ${near && near.d < 1500 ? `🅿️ 最近停車：${T.esc(near.p.name)}（約 ${T.distText(near.d)}）<br>` : ""}
+            <a href="${T.navUrl(s.lat, s.lng)}" target="_blank" rel="noopener">🧭 導航到會合點</a>
+          </div>`; }).join("")}
+      </section>`;
+    }
+
+    // ========== 3. 設施狀態 ==========
+    const ST = { open: ["🟢", "開放中"], busy: ["🟡", "人多"], soldout: ["🔴", "已發完"], closed: ["⚫", "已關閉"] };
+    const ST_FOOD = { open: ["🟢", "供餐中"] };
+    const ICON = { food: "🍱 供餐", toilet: "🚻 廁所", parking: "🅿️ 停車", firstaid: "⛑️ 醫護", water: "🚰 飲水" };
+    const pois = ev.pois || [];
+    if (pois.length) {
+      $("ex-facility").innerHTML = `<section class="card">
+        <h2>🚻 廁所・供餐・停車</h2>
+        <table class="info">${pois.map(p => {
+          const st = (p.type === "food" && ST_FOOD[p.status]) || ST[p.status];
+          return `<tr><th>${ICON[p.type] || "📍"}</th><td><b>${T.esc(p.name)}</b>
+            ${st ? ` <span class="badge st-${p.status}">${st[0]} ${st[1]}</span>` : ""}<br>
+            <span class="muted">${T.esc(p.note || "")}${p.statusTime ? `（${T.timeText(new Date(p.statusTime))} 更新）` : ""}</span>
+            <a href="${T.navUrl(p.lat, p.lng)}" target="_blank" rel="noopener">導航</a></td></tr>`; }).join("")}</table>
+        <p class="muted" style="font-size:.85rem">狀態由廟方或志工更新，僅供參考。</p>
+      </section>`;
+    }
+
+    // ========== 4. 鞭炮、人潮預警 ==========
+    const warns = (ev.traffic || []).filter(t => t.kind);
+    if (warns.length) {
+      const KIND = { firecracker: ["🧨", "鞭炮"], crowd: ["👥", "人潮"] };
+      $("ex-warn").innerHTML = `<section class="card">
+        <h2>⚠️ 注意路段（帶長輩、小孩、寵物）</h2>
+        ${warns.map(w => `<div class="traffic-item warn-item"><b>${(KIND[w.kind] || ["⚠️", ""])[0]} ${T.esc(w.road)}</b>　<span class="badge">${(KIND[w.kind] || ["", "注意"])[1]}</span><br>
+          ⏰ ${T.esc(w.time)}<br>${T.esc(w.note || "")}</div>`).join("")}
+        <p class="muted" style="font-size:.85rem">地圖上的橘色虛線就是這些路段。</p>
+      </section>`;
+      MapUtil.onStyle(map, () => {
+        map.addSource("warn", { type: "geojson", data: { type: "FeatureCollection", features: warns.filter(w => w.path).map(w => ({ type: "Feature", properties: { road: w.road, time: w.time, note: w.note || "", icon: (KIND[w.kind] || ["⚠️"])[0] }, geometry: { type: "LineString", coordinates: w.path } })) } });
+        map.addLayer({ id: "warn", type: "line", source: "warn", paint: { "line-color": "#ef6c00", "line-width": 8, "line-dasharray": [1, 1], "line-opacity": 0.9 } });
+        map.on("click", "warn", e => {
+          const p = e.features[0].properties;
+          new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`${p.icon} <b>${T.esc(p.road)}</b><br>${T.esc(p.time)}<br>${T.esc(p.note)}`).addTo(map);
+        });
+      });
+    }
+  }
+})();

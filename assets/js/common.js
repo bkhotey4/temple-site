@@ -1,0 +1,298 @@
+/* 共用工具：讀資料、農曆換算、日期格式、公告、分享 */
+(function () {
+  const CFG = window.SITE_CONFIG || {};
+  const TZ = "Asia/Taipei";
+  const params = new URLSearchParams(location.search);
+
+  // ?now=2027-02-21T10:00 可模擬「現在時間」，方便展示給廟方看
+  function now() {
+    const p = params.get("now");
+    if (p) {
+      const d = new Date(p.length <= 16 ? p + ":00+08:00" : p);
+      if (!isNaN(d)) return d;
+    }
+    return new Date();
+  }
+
+  async function getJSON(url) {
+    const res = await fetch(url, { cache: "no-cache" });
+    if (!res.ok) throw new Error(url + " " + res.status);
+    return res.json();
+  }
+
+  async function loadData() {
+    if (location.protocol === "file:") {
+      throw new Error("FILE_PROTOCOL");
+    }
+    const [events, ann, autoAnn] = await Promise.all([
+      getJSON("data/events.json"),
+      getJSON("data/announcements.json").catch(() => ({ items: [] })),
+      getJSON("data/auto-announcements.json").catch(() => ({ items: [] }))   // 官方來源自動擷取
+    ]);
+    // 廟方用「活動資料產生器」預覽草稿：?draft=1 時把手機裡的草稿加進來
+    if (params.get("draft")) {
+      try {
+        const d = JSON.parse(localStorage.getItem("draftEvent") || "null");
+        if (d && d.id) { events.events = events.events.filter(e => e.id !== d.id); events.events.unshift(d); }
+      } catch (e) {}
+    }
+    let items = (ann.items || []).concat(autoAnn.items || []);
+    if (CFG.liveAnnouncementsCsv) {
+      try {
+        const csv = await (await fetch(CFG.liveAnnouncementsCsv, { cache: "no-cache" })).text();
+        items = items.concat(parseCSV(csv));
+      } catch (e) { console.warn("讀取試算表公告失敗", e); }
+    }
+    // 把公告合併到各活動
+    for (const ev of events.events) {
+      const mine = items.filter(a => a.event_id === ev.id);
+      // 試算表可用 poi + status 欄位更新設施狀態（例如：午餐供餐點 / soldout）
+      mine.filter(a => a.poi && a.status).sort((a, b) => new Date(a.time) - new Date(b.time)).forEach(a => {
+        const p = (ev.pois || []).find(p => p.name === a.poi);
+        if (p) { p.status = a.status; p.statusTime = a.time; }
+      });
+      const extra = mine.filter(a => a.text);
+      ev.announcements = (ev.announcements || []).concat(extra)
+        .sort((a, b) => new Date(b.time) - new Date(a.time));
+      const withDelay = ev.announcements.find(a => a.delay_minutes !== undefined && a.delay_minutes !== "");
+      if (withDelay) ev.delayMinutes = Number(withDelay.delay_minutes) || 0;
+    }
+    if (navigator.onLine) try { localStorage.setItem("lastOnlineData", new Date().toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })); } catch (e) {}
+    return events;
+  }
+
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], cell = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (c === '"') q = false;
+        else cell += c;
+      } else if (c === '"') q = true;
+      else if (c === ",") { row.push(cell); cell = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(cell); rows.push(row); row = []; cell = "";
+      } else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    const head = (rows.shift() || []).map(h => h.trim());
+    return rows.filter(r => r.some(x => x.trim())).map(r => {
+      const o = {};
+      head.forEach((h, i) => (o[h] = (r[i] || "").trim()));
+      if (o.time && !/[+Z]/.test(o.time.slice(10))) o.time = o.time.replace(" ", "T") + "+08:00";
+      return o;
+    });
+  }
+
+  // ---- 日期 ----
+  const NUM = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+  function lunarDayText(n) {
+    if (n <= 10) return "初" + NUM[n];
+    if (n < 20) return "十" + NUM[n - 10];
+    if (n === 20) return "二十";
+    if (n < 30) return "廿" + NUM[n - 20];
+    return "三十";
+  }
+  function lunar(date) {
+    try {
+      const parts = new Intl.DateTimeFormat("zh-TW-u-ca-chinese", {
+        timeZone: TZ, year: "numeric", month: "long", day: "numeric"
+      }).formatToParts(date);
+      const get = t => (parts.find(p => p.type === t) || {}).value || "";
+      const m = get("month"); // 例如「正月」「閏六月」
+      const d = parseInt(get("day"), 10);
+      return { year: get("yearName"), month: m, day: lunarDayText(d), text: `農曆${m}${lunarDayText(d)}` };
+    } catch (e) {
+      return { text: "" };
+    }
+  }
+  const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
+  function fmt(date, opt) {
+    return new Intl.DateTimeFormat("zh-TW", Object.assign({ timeZone: TZ }, opt)).format(date);
+  }
+  function solarText(date) {
+    const p = fmt(date, { year: "numeric", month: "numeric", day: "numeric" });
+    const w = WEEK[new Date(date.toLocaleString("en-US", { timeZone: TZ })).getDay()];
+    return `${p}（${w}）`;
+  }
+  function timeText(date) {
+    return fmt(date, { hour: "2-digit", minute: "2-digit", hour12: false });
+  }
+  function shortDate(date) {
+    return fmt(date, { month: "numeric", day: "numeric" });
+  }
+  function relDays(date) {
+    const day = d => new Date(d.toLocaleString("en-US", { timeZone: TZ })).setHours(0, 0, 0, 0);
+    return Math.round((day(date) - day(now())) / 86400000);
+  }
+
+  function eventStatus(ev) {
+    const t = now(), s = new Date(ev.start), e = new Date(ev.end);
+    if (t < s) {
+      const d = relDays(s);
+      return { key: "soon", label: d === 0 ? "今天" : d === 1 ? "明天" : `還有 ${d} 天` };
+    }
+    if (t <= e) return { key: "live", label: "進行中" };
+    return { key: "done", label: "已結束" };
+  }
+
+  // ---- 網址與分享 ----
+  function baseUrl() {
+    if (CFG.publicBaseUrl) return CFG.publicBaseUrl.replace(/\/$/, "") + "/";
+    return location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
+  }
+  function eventUrl(ev) { return baseUrl() + "event.html?id=" + encodeURIComponent(ev.id); }
+  // 分享用網址：上線後走 s/活動id.html（LINE/FB 預覽卡會顯示活動名稱和圖片），本機則直接用活動頁
+  function shareUrl(ev, page) {
+    if (!CFG.publicBaseUrl || ev.demo || params.get("draft")) return page === "recap" ? baseUrl() + "recap.html?id=" + encodeURIComponent(ev.id) : eventUrl(ev);
+    return baseUrl() + "s/" + encodeURIComponent(ev.id) + ".html" + (page === "recap" ? "?to=recap" : page === "watch" ? "?mode=watch" : "");
+  }
+  // 自動擷取的公告：標明來源和「以原文為準」
+  function annSrc(a) {
+    if (!a || !a.auto) return "";
+    return ` <a class="ann-src" href="${esc(a.url || "#")}" target="_blank" rel="noopener">（自動擷取自${esc(a.source || "官方來源")}，以原文為準 ›）</a>`;
+  }
+  function lineShareUrl(url, text) {
+    return "https://social-plugins.line.me/lineit/share?url=" + encodeURIComponent(url) +
+      (text ? "&text=" + encodeURIComponent(text) : "");
+  }
+  function navUrl(lat, lng) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  // ---- 字體大小（長輩模式） ----
+  function initFontToggle() {
+    const key = "fontScale";
+    const apply = v => document.documentElement.style.setProperty("--scale", v);
+    apply(localStorage.getItem(key) || "1.15");
+    document.querySelectorAll("[data-font]").forEach(btn =>
+      btn.addEventListener("click", () => {
+        const cur = parseFloat(localStorage.getItem(key) || "1.15");
+        const next = btn.dataset.font === "up" ? Math.min(cur + 0.15, 1.6) : Math.max(cur - 0.15, 0.9);
+        localStorage.setItem(key, next.toFixed(2)); apply(next.toFixed(2));
+      }));
+  }
+
+  function showLoadError(el, err) {
+    const isFile = err && err.message === "FILE_PROTOCOL";
+    el.innerHTML = `<div class="card error">
+      <h2>${isFile ? "請用「start.bat」開啟網頁" : "資料讀取失敗"}</h2>
+      <p>${isFile
+        ? "直接雙擊 HTML 檔案時，瀏覽器不允許讀取資料檔。請雙擊資料夾裡的 <b>start.bat</b>，它會自動開啟 http://localhost:8080 。"
+        : "請稍後再試，或確認 data/events.json 格式正確。（" + esc(err && err.message) + "）"}</p></div>`;
+  }
+
+  // ---- 神明名稱分類（同一位神明有很多寫法）----
+  const GOD_GROUPS = [
+    ["媽祖（天上聖母）", /天上聖母|媽祖|天后|湄洲|聖母娘/],
+    ["觀音菩薩", /觀(世)?音|南海古佛|大士/],
+    ["土地公（福德正神）", /福德|土地/],
+    ["王爺（千歲）", /千歲|王爺|府王|代天巡狩/],
+    ["玄天上帝", /玄天|上帝公|北極(玄|真)?/],
+    ["關聖帝君", /關聖|關帝|關公|恩主|協天/],
+    ["釋迦牟尼佛", /釋迦/],
+    ["保生大帝", /保生|大道公/],
+    ["中壇元帥（太子爺）", /中壇|太子|哪吒/],
+    ["三山國王", /三山國王/],
+    ["清水祖師", /清水祖師|祖師公/],
+    ["城隍爺", /城隍/],
+    ["玉皇大帝", /玉皇|天公/],
+    ["瑤池金母", /瑤池|王母|金母/],
+    ["神農大帝", /神農|五穀/],
+    ["三官大帝", /三官|三界公/],
+    ["註生娘娘", /註生/],
+    ["文昌帝君", /文昌|孔子|至聖先師/],
+    ["阿彌陀佛", /彌陀/],
+    ["地藏王菩薩", /地藏/],
+    ["開漳聖王", /開漳/],
+    ["廣澤尊王", /廣澤|郭聖王/],
+    ["有應公（萬善爺）", /萬善|有應|大眾爺|百姓公|義民/]
+  ];
+  function godGroup(name) {
+    if (!name) return "";
+    for (const [g, re] of GOD_GROUPS) if (re.test(name)) return g;
+    return name;
+  }
+  function distM(a, b) { // [lng,lat]
+    const dx = (a[0] - b[0]) * 111320 * Math.cos(a[1] * Math.PI / 180);
+    const dy = (a[1] - b[1]) * 110574;
+    return Math.hypot(dx, dy);
+  }
+  function distText(m) { return m < 1000 ? Math.round(m / 10) * 10 + " 公尺" : (m / 1000).toFixed(1) + " 公里"; }
+
+  // ---- 行事曆檔（.ics）：手機行事曆會自己提醒，網頁關掉也有效 ----
+  // items: [{uid, start: Date, end?: Date, allDay?: bool, title, desc?, location?, url?, alarms?: [提前分鐘數]}]
+  function ics(items, calName) {
+    const f = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    const day = d => { const t = new Date(d.toLocaleString("en-US", { timeZone: TZ })); return `${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, "0")}${String(t.getDate()).padStart(2, "0")}`; };
+    const e = s => String(s || "").replace(/[,;\\]/g, m => "\\" + m).replace(/\n/g, "\\n");
+    const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//temple-notice//TW", "CALSCALE:GREGORIAN"];
+    if (calName) L.push("X-WR-CALNAME:" + e(calName));
+    items.forEach(it => {
+      L.push("BEGIN:VEVENT", `UID:${it.uid}@temple-notice`, `DTSTAMP:${f(new Date())}`);
+      if (it.allDay) {
+        const next = new Date(it.start.getTime() + 864e5);
+        L.push(`DTSTART;VALUE=DATE:${day(it.start)}`, `DTEND;VALUE=DATE:${day(next)}`);
+      } else {
+        L.push(`DTSTART:${f(it.start)}`, `DTEND:${f(it.end || new Date(it.start.getTime() + 30 * 60000))}`);
+      }
+      L.push(`SUMMARY:${e(it.title)}`);
+      if (it.desc) L.push(`DESCRIPTION:${e(it.desc)}`);
+      if (it.location) L.push(`LOCATION:${e(it.location)}`);
+      if (it.url) L.push(`URL:${it.url}`);
+      (it.alarms || []).forEach(m => L.push("BEGIN:VALARM", `TRIGGER:-PT${m}M`, "ACTION:DISPLAY", `DESCRIPTION:${e(it.title)}`, "END:VALARM"));
+      L.push("END:VEVENT");
+    });
+    L.push("END:VCALENDAR");
+    return L.join("\r\n");
+  }
+  function download(text, filename, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: type || "text/calendar;charset=utf-8" }));
+    a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function toast(msg) {
+    const d = document.createElement("div");
+    d.textContent = msg; d.className = "toast";
+    document.body.appendChild(d); setTimeout(() => d.remove(), 3000);
+  }
+
+  // ---- 只存在這支手機裡的資料（不上傳、不需註冊）----
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+    set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+  };
+
+  // 離線功能（https 或本機才會啟用）
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+  function offlineBar() {
+    let b = document.getElementById("offline-bar");
+    if (navigator.onLine) { if (b) b.remove(); return; }
+    if (b) return;
+    b = document.createElement("div"); b.id = "offline-bar"; b.className = "offline-bar"; b.setAttribute("role", "status");
+    const t = localStorage.getItem("lastOnlineData");
+    b.textContent = "📵 目前沒有網路，顯示的是手機裡存的資料" + (t ? `（${t} 更新）` : "") + "，有訊號後會自動更新。";
+    document.body.prepend(b);
+  }
+  window.addEventListener("online", () => { offlineBar(); if (document.body.dataset.reloadOnline) location.reload(); });
+  window.addEventListener("offline", offlineBar);
+  document.addEventListener("DOMContentLoaded", offlineBar);
+
+  if (params.get("draft")) document.addEventListener("DOMContentLoaded", () => {
+    const b = document.createElement("div"); b.className = "draft-bar";
+    b.innerHTML = "📝 草稿預覽：只有這台裝置看得到，網址還不能分享。<a href=\"builder.html\">回去修改</a>";
+    document.body.prepend(b);
+  });
+
+  window.T = { store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, lunar, solarText, timeText, shortDate, relDays, eventStatus,
+    baseUrl, eventUrl, shareUrl, annSrc, lineShareUrl, navUrl, esc, initFontToggle, showLoadError, params };
+})();

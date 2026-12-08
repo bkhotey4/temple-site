@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>廟方介紹傳單（A4）｜廟會通</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261208s">
+  <style>
+    body { background: #ddd; }
+    .sheet { width: 210mm; height: 297mm; overflow: hidden; margin: 16px auto; background: #fff; padding: 12mm 14mm 9mm; box-sizing: border-box; font-size: 15px; line-height: 1.55; color: #1d1b1a; display: flex; flex-direction: column; }
+    .p-head { display: flex; align-items: center; gap: 14px; border-bottom: 4px solid var(--brand); padding-bottom: 10px; }
+    .p-head img { width: 64px; height: 64px; }
+    .p-head .brand { font-size: 30px; font-weight: 900; color: var(--brand); line-height: 1.1; }
+    .p-head .brand small { display: block; font-size: 14px; color: #5f5753; font-weight: 700; }
+    .p-title { font-size: 30px; font-weight: 900; line-height: 1.3; margin: 12px 0 6px; }
+    .p-title em { font-style: normal; color: var(--brand); }
+    .p-lead { font-size: 16px; color: #3c3633; margin: 0 0 14px; }
+    .p-grid { display: grid; grid-template-columns: 62mm 1fr; gap: 8mm; align-items: start; }
+    .phone { border: 3px solid #222; border-radius: 22px; padding: 10px 8px; background: #fbf6ee; font-size: 11.5px; line-height: 1.45; }
+    .phone .bar { background: var(--brand); color: #fff; font-weight: 800; border-radius: 10px 10px 0 0; padding: 6px 8px; font-size: 12.5px; }
+    .phone .blk { background: #fff; border: 1px solid #e8dccb; border-radius: 8px; padding: 6px 7px; margin-top: 6px; }
+    .phone .live { border: 2px solid #c9a227; background: #fff8e1; }
+    .phone b { color: var(--brand); }
+    .phone .warnb { border-left: 4px solid var(--brand); background: #fff7f5; }
+    .feat { list-style: none; padding: 0; margin: 0; }
+    .feat li { display: flex; gap: 10px; margin: 0 0 7px; }
+    .feat .ic { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #fff4cc; display: grid; place-items: center; font-size: 18px; }
+    .feat b { display: block; font-size: 16px; }
+    .p-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 10px; }
+    .p-steps div { background: #fbf6ee; border-radius: 12px; padding: 8px 10px; }
+    .p-steps .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 900; margin-right: 6px; }
+    .p-rule { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 14px; }
+    .p-rule div { border: 2px solid #e8dccb; border-radius: 12px; padding: 6px 10px; }
+    .p-foot { margin-top: auto; display: grid; grid-template-columns: auto auto 1fr; gap: 8mm; align-items: center; border-top: 2px dashed #c9a227; padding-top: 10px; }
+    .qr { text-align: center; font-size: 12.5px; font-weight: 700; }
+    .qr img { width: 32mm; height: 32mm; image-rendering: pixelated; display: block; margin: 0 auto 2px; }
+    .contact { font-size: 15px; line-height: 2.1; }
+    .contact .line { border-bottom: 1px solid #999; display: inline-block; min-width: 46mm; }
+    .tiny { font-size: 11px; color: #777; margin-top: 6px; }
+    @page { size: A4; margin: 0; }
+    @media print { body { background: #fff; } .sheet { margin: 0; box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="wrap no-print" style="padding-top:14px;max-width:210mm">
+    <button class="btn" onclick="window.print()">🖨️ 列印 / 存成 PDF</button>
+    <p class="muted">列印時選 A4、邊界「無」。下方聯絡欄可以手寫，或在 config.js 填好聯絡網址會自動印 QR。</p>
+  </div>
+  <div class="sheet">
+    <div class="p-head">
+      <img src="assets/icons/icon-192.png" alt="">
+      <div class="brand">廟會通<small>宮廟活動公告網頁</small></div>
+    </div>
+
+    <div class="p-title">遶境、進香、聖誕活動，<br><em>一頁講清楚，LINE 一轉就看得到</em></div>
+    <p class="p-lead">信眾最常問「幾點到我家這裡？」「哪裡封路？」「哪裡有吃的、廁所？」，全部放在同一個網頁。字大好讀，長輩看得清楚；不用下載 App，點連結或掃 QR 就能看。</p>
+
+    <div class="p-grid">
+      <div class="phone" aria-hidden="true">
+        <div class="bar">‹ 安南示範宮</div>
+        <div class="blk"><b>2027 元宵平安遶境</b><br>國曆 2/21（日）・農曆 正月十五<br>07:00 起駕 → 19:30 回駕</div>
+        <div class="blk live">🙏 <b>神轎現在大約在哪？</b><br>海佃里 → 和順公園 途中<br>下一站預計 12:00（延後 30 分）</div>
+        <div class="blk">🚩 08:30 海佃里活動中心<br>🚩 12:00 和順公園（午休）<br>🚩 14:00 安和路口福德祠</div>
+        <div class="blk warnb">🚧 海佃路三段 8:00–10:00 封閉<br>📄 附警察局原始公告</div>
+        <div class="blk">🍱 午餐供餐點 <b>供餐中</b><br>🚻 流動廁所 人多</div>
+      </div>
+      <ul class="feat">
+        <li><span class="ic">📅</span><div><b>農曆、國曆一起顯示</b>起駕、回駕、每一站預計時間，加入手機行事曆會自動提醒</div></li>
+        <li><span class="ic">🛕</span><div><b>神轎大約到哪</b>照時間表自動估算；當天延誤只要填「延後 30 分鐘」，全部時間自動更新</div></li>
+        <li><span class="ic">🚧</span><div><b>交管附原始公告</b>封路、替代道路、鞭炮與人潮路段，信眾一看就知道是官方消息</div></li>
+        <li><span class="ic">🍱</span><div><b>供餐、廁所、停車、醫護</b>志工用手機改「供餐中／已發完」，不用一直回訊息</div></li>
+        <li><span class="ic">🖨️</span><div><b>A4 QR 海報</b>貼廟口、里辦公處，掃了就看到最新公告</div></li>
+        <li><span class="ic">👀</span><div><b>外地親友也能看熱鬧</b>神轎位置、最新消息、現場照片，轉傳給在外地的家人</div></li>
+        <li><span class="ic">📸</span><div><b>活動後成果頁</b>照片、路線回顧、明年預告，網址和 QR 都不用換</div></li>
+      </ul>
+    </div>
+
+    <div class="p-steps">
+      <div><span class="n">1</span><b>給資料</b><br>行程表拍照傳來，或用線上表單填，路線在地圖上點一點</div>
+      <div><span class="n">2</span><b>確認</b><br>先看預覽，有錯再改，滿意才上線</div>
+      <div><span class="n">3</span><b>分享</b><br>拿到網址和 QR 海報，貼 LINE 群組、粉專、廟口</div>
+    </div>
+
+    <div class="p-rule">
+      <div>✅ <b>會做</b>：清楚的公告、附原始來源、大字好分享、全台 1.2 萬間宮廟地圖</div>
+      <div>🚫 <b>不做</b>：線上點燈、捐款收費；收集信眾個資、生辰；要信眾下載 App</div>
+    </div>
+
+    <div class="p-foot">
+      <div class="qr"><img id="qr-demo" alt="範例活動頁 QR">掃我看範例</div>
+      <div class="qr" id="qr-contact-box"><img id="qr-contact" alt="廟方專區 QR"><span id="qr-contact-label">廟方專區</span></div>
+      <div class="contact">
+        聯絡人：<span class="line"></span><br>
+        電話／LINE：<span class="line"></span><br>
+        <div class="tiny">本服務非任何宮廟官方網站。寺廟基本資料來源：內政部全國宗教資訊網。</div>
+      </div>
+    </div>
+  </div>
+  <script src="assets/vendor/qrcode.js"></script>
+  <script src="assets/js/config.js?v=20261208s"></script>
+  <script src="assets/js/common.js?v=20261208s"></script>
+  <script>
+    const qr = (id, url) => { const q = qrcode(0, "M"); q.addData(url); q.make(); document.getElementById(id).src = q.createDataURL(8, 1); };
+    qr("qr-demo", T.baseUrl() + "event.html?id=annan-lantern-2027");
+    if (T.CFG.contactUrl) { qr("qr-contact", T.CFG.contactUrl); document.getElementById("qr-contact-label").textContent = "加 LINE 聯絡我們"; }
+    else qr("qr-contact", T.baseUrl() + "for-temples.html");
+  </script>
+</body>
+</html>

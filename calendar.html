@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>神明聖誕行事曆｜廟會通</title>
+  <meta name="description" content="一年內的神明聖誕、節慶，農曆自動換算國曆；加上鹽水蜂炮、媽祖遶境、中元祭等全台民俗慶典日期。">
+  <meta property="og:title" content="神明聖誕行事曆｜廟會通">
+  <meta property="og:description" content="農曆自動換算國曆，一年內的神明聖誕一次看。">
+  <meta name="theme-color" content="#b3261e">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261208s">
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html">‹ 全台</a>
+    <h1>📅 神明聖誕行事曆</h1>
+    <button class="font-btn" data-font="down" aria-label="字變小">A-</button>
+    <button class="font-btn" data-font="up" aria-label="字變大">A+</button>
+  </header>
+  <main class="wrap" id="app"><div class="card">載入中…</div></main>
+  <footer><p>聖誕日期採台灣民間常見說法，各廟可能不同，請以各廟公告為準。農曆由瀏覽器自動換算。</p></footer>
+  <script src="assets/js/config.js?v=20261208s"></script>
+  <script src="assets/js/common.js?v=20261208s"></script>
+  <script src="assets/js/festivals.js?v=20261208s"></script>
+  <script src="assets/js/official-fest.js?v=20261208s"></script>
+  <script>
+  (async function () {
+    T.initFontToggle();
+    const app = document.getElementById("app");
+    const list = Festivals.upcoming(370);
+    let counts = {};
+    try {
+      const D = await (await fetch("data/temples.json")).json();
+      const gi = D.fields.indexOf("god");
+      D.rows.forEach(r => { const g = T.godGroup(r[gi]); counts[g] = (counts[g] || 0) + 1; });
+    } catch (e) {}
+    const SKEY = "festSubs";
+    let subs = new Set(JSON.parse(localStorage.getItem(SKEY) || "[]"));
+    const gods = [...new Set(Festivals.LIST.map(f => f.god))];
+    const icsOf = fs => T.ics(fs.map(f => ({ uid: `fest-${f.m}-${f.d}-${f.date.getFullYear()}`, start: f.date, allDay: true,
+      title: `🎂 ${f.name}（農曆${f.m}/${f.d}）`, desc: `${T.lunar(f.date).text}\n全台主祀 ${counts[f.god] || "?"} 間\n${T.baseUrl()}calendar.html`,
+      alarms: [7 * 1440, 1440] })), "神明聖誕提醒");
+
+    function render() {
+      const view = subs.size ? list.filter(f => subs.has(f.god)) : list;
+      const byMonth = {};
+      view.forEach(f => { const k = f.date.getFullYear() + "年" + (f.date.getMonth() + 1) + "月"; (byMonth[k] = byMonth[k] || []).push(f); });
+      const next = view[0];
+      app.innerHTML = `<section class="card">
+          <h2>🔔 我想追的神明</h2>
+          <p class="muted">選好之後按「加入手機行事曆」，聖誕前 7 天和前 1 天手機會提醒你。不用註冊、不留資料。</p>
+          <div class="filters wrap-chips">${gods.map(g => `<button class="chip${subs.has(g) ? " on" : ""}" data-g="${T.esc(g)}">${T.esc(g)}</button>`).join("")}</div>
+          <div class="btn-row">
+            <button class="btn" id="sub-ics">📅 加入手機行事曆（${view.length} 個日子）</button>
+            <button class="btn ghost" id="sub-clear">${subs.size ? "清除選擇（看全部）" : "目前顯示全部"}</button>
+          </div>
+        </section>` + (next ? `<section class="card hero">
+          <p class="temple">下一個${subs.size ? "你追的" : ""}神明聖誕</p>
+          <h2>${T.esc(next.name)}</h2>
+          <div class="datebox">
+            <div><small>國曆</small><b>${T.solarText(next.date)}</b></div>
+            <div><small>農曆</small><b>${T.lunar(next.date).text.replace("農曆", "")}</b></div>
+          </div>
+          <div class="countdown">${next.days === 0 ? "<b>就是今天！</b>" : `還有 <b>${next.days}</b> 天`}</div>
+          ${counts[next.god] ? `<a class="btn" href="index.html?god=${encodeURIComponent(next.god)}">⛩️ 看全台 ${counts[next.god].toLocaleString()} 間主祀${T.esc(next.god)}的廟</a>` : ""}
+        </section>` : "") + `<section class="card" id="gov-fest" hidden></section>` +
+        Object.entries(byMonth).map(([mon, fs]) => `<section class="card">
+          <h2>🗓️ ${mon}</h2>
+          <ul class="fest-list">${fs.map(f => `<li>
+            <div class="fest-date"><b>${f.date.getMonth() + 1}/${f.date.getDate()}</b><small>${T.lunar(f.date).text.replace("農曆", "")}</small></div>
+            <div class="fest-body"><b>${T.esc(f.name)}</b>
+              <span class="muted">${f.days === 0 ? "今天" : `還有 ${f.days} 天`}</span><br>
+              ${counts[f.god] ? `<a href="index.html?god=${encodeURIComponent(f.god)}">全台主祀 ${counts[f.god].toLocaleString()} 間 ›</a>` : ""}
+              <button class="link-btn" data-one="${list.indexOf(f)}">📅 提醒我</button>
+            </div></li>`).join("")}</ul>
+        </section>`).join("");
+      if (window.OfficialFest) OfficialFest.render(document.getElementById("gov-fest")).then(() => { if (location.hash === "#gov-fest") document.getElementById("gov-fest").scrollIntoView(); });
+      app.querySelectorAll("[data-g]").forEach(b => b.onclick = () => {
+        const g = b.dataset.g; subs.has(g) ? subs.delete(g) : subs.add(g);
+        localStorage.setItem(SKEY, JSON.stringify([...subs])); render();
+      });
+      document.getElementById("sub-clear").onclick = () => { subs.clear(); localStorage.setItem(SKEY, "[]"); render(); };
+      document.getElementById("sub-ics").onclick = () => T.download(icsOf(view), "神明聖誕提醒.ics");
+      app.querySelectorAll("[data-one]").forEach(b => b.onclick = () => {
+        const f = list[Number(b.dataset.one)];
+        T.download(icsOf([f]), `${f.name}.ics`);
+      });
+    }
+    render();
+  })();
+  </script>
+</body>
+</html>

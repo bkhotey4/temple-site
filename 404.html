@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>找不到這一頁｜廟會通</title>
+  <meta name="robots" content="noindex">
+  <script>
+    // 網站可能放在子路徑（GitHub Pages：/temple-site/），先算出網站根目錄
+    var BASE = /\.github\.io$/.test(location.hostname) ? "/" + (location.pathname.split("/")[1] || "") + "/" : "/";
+    document.write('<base href="' + BASE + '">');
+    // 新活動還沒產生分享頁時，s/活動id.html 直接轉到活動頁
+    (function () {
+      var m = location.pathname.match(/\/s\/([^\/]+)\.html$/);
+      if (m) location.replace(BASE + "event.html?id=" + m[1] + (location.search ? "&" + location.search.slice(1) : ""));
+    })();
+  </script>
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261208s">
+</head>
+<body>
+  <header class="topbar"><a href="index.html">‹ 全台</a><h1>⛩️ 廟會通</h1></header>
+  <main class="wrap">
+    <section class="card" style="text-align:center">
+      <p style="font-size:3rem;margin:0">🙏</p>
+      <h2 style="justify-content:center">找不到這一頁</h2>
+      <p>可能是網址打錯，或活動已經下架了。</p>
+      <div class="btn-row"><a class="btn" href="index.html">🗺️ 回全台地圖</a><a class="btn ghost" href="calendar.html">📅 聖誕行事曆</a></div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR 海報｜廟會通</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261208s">
+  <style>
+    body { background: #fff; }
+    .poster { max-width: 680px; margin: 20px auto; padding: 32px; border: 12px double var(--brand); text-align: center; }
+    .poster .temple { font-size: 1.6rem; color: var(--muted); margin: 0; }
+    .poster h1 { font-size: 2.4rem; color: var(--brand); margin: 8px 0 16px; line-height: 1.25; }
+    .poster .date { font-size: 1.5rem; font-weight: 800; }
+    .poster .lunar { font-size: 1.3rem; color: var(--muted); }
+    .poster img { width: 70%; max-width: 380px; margin: 20px auto; display: block; image-rendering: pixelated; }
+    .poster .scan { font-size: 1.6rem; font-weight: 800; }
+    .poster .scan small { display: block; font-size: 1.1rem; font-weight: 400; color: var(--muted); }
+    .poster .foot { margin-top: 18px; font-size: .9rem; color: var(--muted); }
+    @page { size: A4; margin: 12mm; }
+  </style>
+</head>
+<body>
+  <div class="wrap no-print" style="padding-top:14px">
+    <button class="btn" onclick="window.print()">🖨️ 列印 / 存成 PDF</button>
+  </div>
+  <div class="poster" id="poster">載入中…</div>
+  <script src="assets/vendor/qrcode.js"></script>
+  <script src="assets/js/config.js?v=20261208s"></script>
+  <script src="assets/js/common.js?v=20261208s"></script>
+  <script>
+  (async function () {
+    const box = document.getElementById("poster");
+    let data;
+    try { data = await T.loadData(); } catch (e) { T.showLoadError(box, e); return; }
+    const ev = data.events.find(x => x.id === T.params.get("id")) || data.events[0];
+    const s = new Date(ev.start), e = new Date(ev.end);
+    const url = T.eventUrl(ev);
+    const qr = qrcode(0, "M"); qr.addData(url); qr.make();
+    document.title = ev.title + "｜QR 海報";
+    box.innerHTML = `
+      <p class="temple">${T.esc(ev.temple.name)}</p>
+      <h1>${T.esc(ev.title)}</h1>
+      <div class="date">${T.solarText(s)}${T.shortDate(s) !== T.shortDate(e) ? " ～ " + T.shortDate(e) : ""}</div>
+      <div class="lunar">${T.lunar(s).text}</div>
+      <img src="${qr.createDataURL(10, 2)}" alt="QR code">
+      <div class="scan">📱 手機掃描<small>看時間表・路線地圖・交通管制・最新公告</small></div>
+      <div class="foot">${T.esc(url)}<br>${T.esc(ev.credit || "")}</div>`;
+  })();
+  </script>
+</body>
+</html>

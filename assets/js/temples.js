@@ -1,0 +1,194 @@
+/* 全台寺廟圖層與查詢（資料：內政部寺廟開放資料，約 1.2 萬筆） */
+(async function () {
+  const map = window.HOME_MAP || await new Promise(r => window.addEventListener("homemap", () => r(window.HOME_MAP), { once: true }));
+  const $ = id => document.getElementById(id);
+  let D;
+  try {
+    D = await (await fetch("data/temples.json")).json();
+  } catch (e) { $("t-summary").textContent = "寺廟資料讀取失敗。"; return; }
+
+  const F = {}; D.fields.forEach((f, i) => (F[f] = i));
+  const rows = D.rows;
+  const regCount = rows.length;
+  // 社群資料（OpenStreetMap 上有、政府名冊沒有的宮廟／神壇），欄位格式相同
+  let osmCount = 0;
+  try {
+    const O = await (await fetch("data/temples_osm.json")).json();
+    O.rows.forEach(r => { r.osm = true; rows.push(r); });
+    osmCount = O.rows.length;
+  } catch (e) { console.warn("沒有社群資料", e); }
+  $("temple-count").textContent = `（${regCount.toLocaleString()} 間）`;
+  $("osm-count").textContent = osmCount ? `（${osmCount.toLocaleString()} 處）` : "";
+  if (!osmCount) $("show-osm").closest("label").hidden = true;
+  $("t-updated").textContent = "名冊共 " + regCount.toLocaleString() + " 筆";
+
+  // 下拉選單：縣市依數量排序、神明取前 40 名
+  const count = idx => { const m = new Map(); rows.forEach(r => m.set(r[idx], (m.get(r[idx]) || 0) + 1)); return [...m].filter(x => x[0]).sort((a, b) => b[1] - a[1]); };
+  $("t-county").innerHTML += count(F.county).map(([k, n]) => `<option value="${T.esc(k)}">${T.esc(k)}（${n}）</option>`).join("");
+  rows.forEach(r => (r.g = T.godGroup(r[F.god])));
+  const godCount = (() => { const m = new Map(); rows.forEach(r => r.g && m.set(r.g, (m.get(r.g) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1]); })();
+  $("t-god").innerHTML += godCount.slice(0, 40).map(([k, n]) => `<option value="${T.esc(k)}">${T.esc(k)}（${n}）</option>`).join("");
+
+  const toGeo = (list, osm) => ({
+    type: "FeatureCollection",
+    features: list.filter(r => r[F.lng] != null && !!r.osm === !!osm).map(r => ({
+      type: "Feature", properties: { i: r.__i }, geometry: { type: "Point", coordinates: [r[F.lng], r[F.lat]] }
+    }))
+  });
+  rows.forEach((r, i) => (r.__i = i));
+
+  const ready = () => {
+    // 社群資料（紫色）先畫，放在名冊寺廟（黃色）下面
+    map.addSource("temples-osm", { type: "geojson", data: toGeo(rows, true), cluster: true, clusterRadius: 45, clusterMaxZoom: 13 });
+    map.addLayer({ id: "o-cluster", type: "circle", source: "temples-osm", filter: ["has", "point_count"],
+      paint: { "circle-color": "#9575cd", "circle-radius": ["step", ["get", "point_count"], 12, 50, 16, 300, 22], "circle-stroke-width": 2, "circle-stroke-color": "#fff", "circle-opacity": 0.85 } });
+    map.addLayer({ id: "o-count", type: "symbol", source: "temples-osm", filter: ["has", "point_count"],
+      layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 12, "text-font": ["Noto Sans Bold"] }, paint: { "text-color": "#fff" } });
+    map.addLayer({ id: "o-point", type: "circle", source: "temples-osm", filter: ["!", ["has", "point_count"]],
+      paint: { "circle-color": "#7e57c2", "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 3.5, 16, 7], "circle-stroke-width": 1.5, "circle-stroke-color": "#fff" } });
+    map.addSource("temples", { type: "geojson", data: toGeo(rows), cluster: true, clusterRadius: 45, clusterMaxZoom: 13 });
+    map.addLayer({ id: "t-cluster", type: "circle", source: "temples", filter: ["has", "point_count"],
+      paint: {
+        "circle-color": ["step", ["get", "point_count"], "#f6d36b", 50, "#f0a830", 300, "#d9822b"],
+        "circle-radius": ["step", ["get", "point_count"], 14, 50, 19, 300, 26],
+        "circle-stroke-width": 2, "circle-stroke-color": "#fff", "circle-opacity": 0.9
+      } });
+    map.addLayer({ id: "t-count", type: "symbol", source: "temples", filter: ["has", "point_count"],
+      layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 13, "text-font": ["Noto Sans Bold"] },
+      paint: { "text-color": "#4a2c00" } });
+    map.addLayer({ id: "t-point", type: "circle", source: "temples", filter: ["!", ["has", "point_count"]],
+      paint: { "circle-color": "#c9a227", "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 4, 16, 8], "circle-stroke-width": 1.5, "circle-stroke-color": "#fff" } });
+
+    [["t-cluster", "temples"], ["o-cluster", "temples-osm"]].forEach(([layer, src]) => map.on("click", layer, async e => {
+      const f = e.features[0];
+      const z = await map.getSource(src).getClusterExpansionZoom(f.properties.cluster_id);
+      map.easeTo({ center: f.geometry.coordinates, zoom: z + 0.5 });
+    }));
+    ["t-point", "o-point"].forEach(l => map.on("click", l, e => openPopup(rows[e.features[0].properties.i])));
+    ["t-cluster", "t-point", "o-cluster", "o-point"].forEach(l => {
+      map.on("mouseenter", l, () => (map.getCanvas().style.cursor = "pointer"));
+      map.on("mouseleave", l, () => (map.getCanvas().style.cursor = ""));
+    });
+    $("show-temples").addEventListener("change", e => {
+      const v = e.target.checked ? "visible" : "none";
+      ["t-cluster", "t-count", "t-point"].forEach(l => map.setLayoutProperty(l, "visibility", v));
+    });
+    $("show-osm").addEventListener("change", e => {
+      const v = e.target.checked ? "visible" : "none";
+      ["o-cluster", "o-count", "o-point"].forEach(l => map.setLayoutProperty(l, "visibility", v));
+      run();
+    });
+  };
+  // 不等全部底圖與地形下載完，樣式一好就先畫寺廟（比較快看到）
+  const tryReady = () => {
+    if (map.getSource("temples")) return true;
+    try { ready(); } catch (e) { return false; }   // 樣式還沒好會丟錯，稍後再試
+    run(); return true;
+  };
+  if (!tryReady()) {
+    const iv = setInterval(() => { if (tryReady()) clearInterval(iv); }, 300);
+  }
+
+  // 被選到的廟：加一個會閃的紅圈，一眼看到在哪
+  const hlEl = document.createElement("div"); hlEl.className = "temple-highlight";
+  const hl = new maplibregl.Marker({ element: hlEl });
+  function openPopup(r) {
+    if (r[F.lng] == null) return;
+    hl.setLngLat([r[F.lng], r[F.lat]]).addTo(map);
+    new maplibregl.Popup({ offset: 10 }).setLngLat([r[F.lng], r[F.lat]]).setHTML(`
+      <b>${r.osm ? "🟣" : "⛩️"} ${T.esc(r[F.name])}</b><br>
+      ${r.osm ? `<span class="badge osm">社群資料・政府名冊查無</span><br>` : ""}
+      主祀：${T.esc(r[F.god] || "—")}<br>
+      ${T.esc(r[F.address])}<br>
+      ${r[F.phone] ? `📞 <a href="tel:${T.esc(r[F.phone].replace(/[^0-9+]/g, ""))}">${T.esc(r[F.phone])}</a><br>` : ""}
+      <a href="${T.navUrl(r[F.lat], r[F.lng])}" target="_blank" rel="noopener">🧭 開導航</a>
+      ・<a href="temple.html?id=${encodeURIComponent(r[F.id])}">看介紹頁 ›</a>`).addTo(map);
+  }
+
+  // ---- 查詢 ----
+  let timer;
+  function renderList(list) {
+    $("t-list").innerHTML = list.map(r => `<li data-i="${r.__i}">
+      <b>${T.esc(r[F.name])}</b> <span class="badge">${T.esc(r[F.god] || "—")}</span>${r.osm ? ' <span class="badge osm">社群資料</span>' : ""}<br>
+      <span class="muted">${T.esc(r[F.address])}</span>
+      ${r[F.lng] == null ? '<br><span class="muted">（無座標）</span>' : ""}
+      ${r.__d != null ? `<br><span class="dist">📍 距離約 ${T.distText(r.__d)}</span>` : ""}
+      <a class="link-btn" style="padding:0" href="temple.html?id=${encodeURIComponent(r[F.id])}">介紹頁 ›</a></li>`).join("");
+  }
+  function run() {
+    const q = $("tq").value.trim().replace(/台/g, "臺"), c = $("t-county").value, g = $("t-god").value;
+    const showOsm = $("show-osm").checked;
+    const hit = rows.filter(r => (showOsm || !r.osm) && (!c || r[F.county] === c) && (!g || r.g === g) &&
+      (!q || (r[F.name] + r[F.address].replace(/台/g, "臺") + r[F.god]).includes(q)));
+    const filtered = !!(q || c || g);
+    if (map.getSource("temples")) {
+      map.getSource("temples").setData(toGeo(filtered ? hit : rows));
+      map.getSource("temples-osm").setData(toGeo(filtered ? hit : rows, true));
+    }
+    const noXY = hit.filter(r => r[F.lng] == null).length;
+    run.lastHit = hit;
+    const nOsm = hit.filter(r => r.osm).length;
+    $("t-summary").textContent = `找到 ${hit.length.toLocaleString()} 間` + (nOsm ? `（名冊 ${(hit.length - nOsm).toLocaleString()}、社群資料 ${nOsm.toLocaleString()}）` : "") + (noXY ? `（其中 ${noXY} 間政府資料沒有座標，地圖上看不到）` : "") + (hit.length > 50 ? "，下方列出前 50 間" : "");
+    renderList(hit.slice(0, 50));
+    if (!filtered && run.wasFiltered) MapUtil.taiwanView(map);
+    run.wasFiltered = filtered;
+    if (filtered && hit.length && hit.length < 3000) {
+      const pts = hit.filter(r => r[F.lng] != null).map(r => [r[F.lng], r[F.lat]]);
+      if (pts.length) MapUtil.fitPoints(map, pts, { maxZoom: 15, duration: 1000, pitch: 40 });
+    }
+  };
+  ["tq", "t-county", "t-god"].forEach(id => $(id).addEventListener(id === "tq" ? "input" : "change", () => { clearTimeout(timer); timer = setTimeout(run, 250); }));
+  $("t-list").addEventListener("click", e => {
+    if (e.target.closest("a")) return;
+    const li = e.target.closest("li"); if (!li) return;
+    const r = rows[Number(li.dataset.i)];
+    if (r[F.lng] == null) { window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(r[F.name] + " " + r[F.address]), "_blank"); return; }
+    map.flyTo({ center: [r[F.lng], r[F.lat]], zoom: 16.5, pitch: 55, duration: 1500 });
+    openPopup(r);
+    if (window.innerWidth < 1000) $("map").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  // 網址帶 ?god=媽祖（天上聖母） 時先篩好（行事曆連過來用）
+  const g0 = T.params.get("god");
+  if (g0 && [...$("t-god").options].some(o => o.value === g0)) {
+    $("t-god").value = g0;
+    if (map.getSource("temples")) run();
+    setTimeout(() => $("temple-finder").scrollIntoView({ behavior: "smooth" }), 300);
+  }
+
+  // ⬇️ 下載目前篩選結果（CSV，加 BOM 讓 Excel 正確顯示中文）
+  $("btn-csv").addEventListener("click", () => {
+    const list = run.lastHit || rows;
+    const head = ["名稱", "主祀神明", "神明分類", "縣市", "鄉鎮區", "地址", "電話", "教別", "登記", "經度", "緯度", "資料來源"];
+    const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+    const lines = [head.join(",")].concat(list.map(r => [r[F.name], r[F.god], r.g, r[F.county], r[F.district], r[F.address], r[F.phone],
+      r[F.religion], r[F.registration], r[F.lng], r[F.lat], r.osm ? "OpenStreetMap" : "內政部寺廟名冊"].map(q).join(",")));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = `寺廟名單_${$("t-county").value || "全台"}_${$("t-god").value || "全部"}.csv`;
+    a.click();
+  });
+
+  // 📍 我附近的廟：用定位排序，列出最近 30 間
+  let here = null;
+  $("btn-near").addEventListener("click", () => {
+    if (!navigator.geolocation) { $("t-summary").textContent = "這台裝置不支援定位。"; return; }
+    $("t-summary").textContent = "定位中…（請允許瀏覽器使用位置）";
+    navigator.geolocation.getCurrentPosition(p => {
+      here = [p.coords.longitude, p.coords.latitude];
+      showNear();
+    }, () => { $("t-summary").textContent = "無法取得位置，請確認已允許定位，或改用搜尋。"; }, { enableHighAccuracy: true, timeout: 10000 });
+  });
+  function showNear() {
+    const showOsm = $("show-osm").checked;
+    const list = rows.filter(r => r[F.lng] != null && (showOsm || !r.osm));
+    list.forEach(r => (r.__d = T.distM(here, [r[F.lng], r[F.lat]])));
+    const near = list.sort((a, b) => a.__d - b.__d).slice(0, 30);
+    $("t-summary").textContent = `離你最近的 ${near.length} 間（${T.distText(near[0].__d)} ～ ${T.distText(near[near.length - 1].__d)}）`;
+    renderList(near);
+    MapUtil.fitPoints(map, near.slice(0, 10).map(r => [r[F.lng], r[F.lat]]).concat([here]), { maxZoom: 16, duration: 1200, pitch: 40 });
+    if (!window.__hereMarker) { const el = document.createElement("div"); el.className = "here-dot"; window.__hereMarker = new maplibregl.Marker({ element: el }); }
+    window.__hereMarker.setLngLat(here).addTo(map);
+    rows.forEach(r => delete r.__d);
+  }
+  if (!map.getSource("temples")) run();
+})();

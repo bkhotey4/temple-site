@@ -1,0 +1,81 @@
+/* 離線功能：廟會現場人多常常沒訊號，看過的頁面、時間表、地圖照樣能打開。
+   - 網頁和 data/：先上網抓最新的，抓不到（或 4 秒沒回應）才用手機裡存的
+   - 其他檔案（程式、圖示）：先用手機裡存的，同時在背景更新（下次打開就是新的）
+   - 地圖圖磚：看過的區域存起來，最多約 1500 張 */
+const VER = "20261208q";
+const CORE = "tn-core-" + VER, RUN = "tn-run-" + VER, TILES = "tn-tiles";
+const PRECACHE = ["index.html", "event.html", "calendar.html", "guide.html", "temple.html", "404.html",
+  "data/events.json", "data/announcements.json", "data/festivals.json",
+  "assets/vendor/maplibre-gl.js", "assets/vendor/maplibre-gl.css", "assets/vendor/qrcode.js",
+  "assets/icons/icon-192.png", "assets/icons/icon.svg", "manifest.webmanifest"];
+const TILE_HOSTS = ["tiles.openfreemap.org", "elevation-tiles-prod.s3.amazonaws.com", "s3.amazonaws.com"];
+
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CORE).then(c => Promise.all(PRECACHE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("tn-") && ![CORE, RUN, TILES].includes(k)).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+function timeout(ms) { return new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms)); }
+
+async function networkFirst(req, isPage) {
+  const cache = await caches.open(RUN);
+  try {
+    const res = await Promise.race([fetch(req), timeout(4000)]);
+    if (res && res.ok) cache.put(req, res.clone());
+    return res;
+  } catch (err) {
+    const hit = await caches.match(req) || (isPage && await caches.match(req, { ignoreSearch: true }));
+    if (hit) return hit;
+    if (isPage) return caches.match("index.html", { ignoreSearch: true });
+    throw err;
+  }
+}
+async function cacheFirst(req, name) {
+  const hit = await caches.match(req);
+  if (hit) return hit;
+  try {
+    const res = await fetch(req);
+    if (res && (res.ok || res.type === "opaque")) {
+      const c = await caches.open(name); c.put(req, res.clone());
+      if (name === TILES) trimTiles();
+    }
+    return res;
+  } catch (err) {
+    const loose = await caches.match(req, { ignoreSearch: true });
+    if (loose) return loose;
+    throw err;
+  }
+}
+async function staleWhileRevalidate(e, req) {
+  const cache = await caches.open(RUN);
+  const hit = await cache.match(req);
+  const fresh = fetch(req).then(res => { if (res && res.ok) cache.put(req, res.clone()); return res; });
+  if (hit) { e.waitUntil(fresh.catch(() => {})); return hit; }
+  try { return await fresh; }
+  catch (err) { const loose = await caches.match(req, { ignoreSearch: true }); if (loose) return loose; throw err; }
+}
+let trimming = false;
+async function trimTiles() {
+  if (trimming) return; trimming = true;
+  try {
+    const c = await caches.open(TILES); const keys = await c.keys();
+    for (let i = 0; i < keys.length - 1500; i++) await c.delete(keys[i]);
+  } finally { trimming = false; }
+}
+
+self.addEventListener("fetch", e => {
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin === location.origin) {
+    const isPage = req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/");
+    if (isPage || url.pathname.includes("/data/") || url.pathname.endsWith("config.js")) e.respondWith(networkFirst(req, isPage));
+    else e.respondWith(staleWhileRevalidate(e, req));
+  } else if (TILE_HOSTS.includes(url.hostname)) {
+    e.respondWith(cacheFirst(req, TILES));
+  }
+  // 其他外部網址（Google 試算表公告等）不攔截，永遠抓最新的
+});
