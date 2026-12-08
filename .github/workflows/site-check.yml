@@ -1,0 +1,26 @@
+# 網站健檢：每次推上來（含 PR）都檢查活動資料格式、程式語法，並用瀏覽器打開主要頁面確認沒有錯誤。
+# 紅色 ✗ 就點進去看「哪一場活動、哪一欄」要改。
+name: Site check
+on:
+  push: {}
+  pull_request: {}
+  workflow_dispatch: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 20 }
+      - name: 活動資料、程式語法、快取版本
+        run: bash scripts/check-site.sh
+      - name: 安裝瀏覽器
+        run: |
+          npm i --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: 打開主要頁面（健檢）
+        run: |
+          python3 -m http.server 8099 >/dev/null 2>&1 &
+          sleep 2
+          node tests/smoke.mjs
