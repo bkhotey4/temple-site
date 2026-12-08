@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261210m">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261210n">
 </head>
 <body>
   <header class="topbar">
@@ -24,10 +24,10 @@
   </header>
   <main class="wrap" id="app"><div class="card">載入中…</div></main>
   <footer><p>聖誕日期採台灣民間常見說法，各廟可能不同，請以各廟公告為準。農曆由瀏覽器自動換算。</p></footer>
-  <script src="assets/js/config.js?v=20261210m"></script>
-  <script src="assets/js/common.js?v=20261210m"></script>
-  <script src="assets/js/festivals.js?v=20261210m"></script>
-  <script src="assets/js/official-fest.js?v=20261210m"></script>
+  <script src="assets/js/config.js?v=20261210n"></script>
+  <script src="assets/js/common.js?v=20261210n"></script>
+  <script src="assets/js/festivals.js?v=20261210n"></script>
+  <script src="assets/js/official-fest.js?v=20261210n"></script>
   <script>
   (async function () {
     T.initFontToggle();
@@ -49,6 +49,37 @@
       title: `🎂 ${f.name}（農曆${f.m}/${f.d}）`, desc: `${T.lunar(f.date).text}\n全台主祀 ${counts[f.god] || "?"} 間\n${T.baseUrl()}calendar.html`,
       alarms: [7 * 1440, 1440] })), "神明聖誕提醒");
 
+    // 訂閱全台／各縣市廟會行事曆：訂閱一次，之後有新活動、改時間、取消都會自動更新
+    let feeds = null;
+    try { feeds = await (await fetch("feeds/index.json", { cache: "no-cache" })).json(); } catch (e) {}
+    let feedPick = localStorage.getItem("feedPick") || "all";
+    function feedUrl(k) { return T.baseUrl() + "feeds/" + encodeURIComponent(k) + ".ics"; }
+    function subCard() {
+      if (!feeds) return "";
+      const opts = [["all", `全台（${feeds.all} 場）`]].concat(Object.entries(feeds.counties || {}).map(([c, n]) => [c, `${c}（${n} 場）`]));
+      if (!opts.some(o => o[0] === feedPick)) feedPick = "all";
+      const u = feedUrl(feedPick), wc = u.replace(/^https?:/, "webcal:");
+      return `<section class="card">
+        <h2>🏮 訂閱廟會遶境行事曆</h2>
+        <p class="muted">訂閱一次就好：之後有新的遶境、時間更改、取消，手機行事曆會自己更新（大約半天到一天同步一次），活動前一天提醒你。${feeds.all ? "" : "目前還沒有正式活動，訂閱後有新活動會自動出現。"}</p>
+        <label class="field">要看哪裡的活動？
+          <select id="feed-pick">${opts.map(([k, l]) => `<option value="${T.esc(k)}"${k === feedPick ? " selected" : ""}>${T.esc(l)}</option>`).join("")}</select></label>
+        <div class="btn-row">
+          <a class="btn" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(wc)}" target="_blank" rel="noopener">加到 Google 日曆（Android）</a>
+          <a class="btn ghost" href="${T.esc(wc)}">加到 iPhone 行事曆</a>
+          <button class="btn ghost" id="feed-copy">📋 複製訂閱網址</button>
+        </div>
+      </section>`;
+    }
+    function bindSub() {
+      const sel = document.getElementById("feed-pick"); if (!sel) return;
+      sel.onchange = () => { feedPick = sel.value; localStorage.setItem("feedPick", feedPick); render(); };
+      document.getElementById("feed-copy").onclick = () => {
+        const u = feedUrl(feedPick);
+        (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => T.toast("已複製，貼到行事曆的「用網址新增」"), () => T.toast("訂閱網址：" + u));
+      };
+    }
+
     function render() {
       const view = subs.size ? list.filter(f => subs.has(f.god)) : list;
       const view3 = subs.size ? list3.filter(f => subs.has(f.god)) : list3;
@@ -63,7 +94,7 @@
             <button class="btn" id="sub-ics">📅 加入手機行事曆（3 年 ${view3.length} 個日子）</button>
             <button class="btn ghost" id="sub-clear">${subs.size ? "清除選擇（看全部）" : "目前顯示全部"}</button>
           </div>
-        </section>` + (next ? `<section class="card hero">
+        </section>` + subCard() + (next ? `<section class="card hero">
           <p class="temple">下一個${subs.size ? "你追的" : ""}神明聖誕</p>
           <h2>${T.esc(next.name)}</h2>
           <div class="datebox">
@@ -90,6 +121,7 @@
         localStorage.setItem(SKEY, JSON.stringify([...subs])); render();
       });
       document.getElementById("sub-clear").onclick = () => { subs.clear(); localStorage.setItem(SKEY, "[]"); render(); };
+      bindSub();
       document.getElementById("sub-ics").onclick = () => T.download(icsOf(view3), "神明聖誕提醒.ics");
       app.querySelectorAll("[data-one]").forEach(b => b.onclick = () => {
         const f = list[Number(b.dataset.one)];

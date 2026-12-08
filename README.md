@@ -124,3 +124,6 @@ docs/營運手冊.md       日常操作：新增活動、當天發公告、活�
 - 更新名冊：見 `docs/寺廟資料檢查報告.md` 最後的步驟
 - 活動要連到某間廟的介紹頁：在活動的 `temple` 裡加 `"registryId": "名冊編號"`
 - 想讓廟方能聯絡你：在 `assets/js/config.js` 填 `contactUrl`（LINE 官方帳號或表單），寺廟頁就會出現「我是廟方，想免費試做」按鈕
+
+## 可訂閱的廟會行事曆（feeds/）
+`scripts/build-feeds.py` 產生 `feeds/all.ics`（全台）和 `feeds/縣市.ics`，信眾在 `calendar.html` 選地區後按「加到 Google 日曆／iPhone 行事曆」訂閱，之後新活動、改時間、取消（events.json `status` 或試算表 `status`）都會自動同步。只放正式活動（`demo` 不放）。events.json 或公告一有變動，GitHub Actions（build-feeds.yml）會自動重新產生；每 3 天的 refresh-data 也會跑。
