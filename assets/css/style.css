@@ -400,3 +400,8 @@ select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .wx-ico { font-size: 1.5rem; }
 .wx-tips { margin: 10px 0 6px; padding-left: 1.1em; }
 .wx-tips li { margin: 4px 0; }
+
+/* 產生器：貼上行程表 */
+.paste-box { margin-top: 12px; border: 1px dashed #d8c9a8; border-radius: 12px; padding: 10px 12px; background: #fffdf7; }
+.paste-box summary { cursor: pointer; font-weight: 700; }
+.paste-box textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid #ccc; margin: 8px 0; }

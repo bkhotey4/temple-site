@@ -17,7 +17,7 @@
   S.sources = S.sources || [];
   S.legCache = S.legCache || {};   // 沿道路的步行路線，key = "起點;終點"
   const SRC = { district: "區公所／鄉鎮公所", village: "里辦公處", police: "警察局／分局", gov: "縣市政府", temple: "廟方網站", other: "其他" };
-  let pick = null;   // 目前要在地圖上設定位置的對象：{kind:"temple"} / {kind:"stops", i} / {kind:"pois", i}
+  let pick = null, pasteOpen = false;   // 目前要在地圖上設定位置的對象：{kind:"temple"} / {kind:"stops", i} / {kind:"pois", i}
 
   // 名冊：輸入廟名就能帶出地址、主神、座標
   let REG = [];
@@ -145,8 +145,93 @@
         ${s.join ? `<label class="field">怎麼會合 ${inp(`stops.${i}.joinNote`, s.joinNote, "例如：活動中心前空地好會合")}</label>` : ""}
         <div>${s.lat ? "位置 <b>已設定</b>" : `<span class="warn-text">還沒設定位置</span>`}　${pickBtn("stops", i, !!s.lat)}</div>
       </div>`).join("")}
-      <button class="btn" id="add-stop" style="width:100%">＋ 新增一站（接著在地圖上點位置）</button>`;
+      <button class="btn" id="add-stop" style="width:100%">＋ 新增一站（接著在地圖上點位置）</button>
+      <details class="paste-box"${S.stops.length && !pasteOpen ? "" : " open"}>
+        <summary>📋 已經有臉書上的行程表？整段貼上，自動變成停駕點</summary>
+        <p class="muted">一行一站，例如「08:00 起駕」「09:30 海佃里活動中心」「下午 1:30 鎮安宮」。遇到「2/21」「第二天」這種行會自動換日期。名冊上找得到的廟會自動放好位置，其他的再到地圖上點。</p>
+        <textarea id="paste-text" rows="6" placeholder="07:00 本宮起駕&#10;08:30 海佃里活動中心&#10;11:30 和順公園（午休）&#10;14:00 安和路口福德祠&#10;19:00 回駕安座"></textarea>
+        <button class="btn" id="paste-go" style="width:100%">轉成停駕點（加在上面清單的後面）</button>
+        <p class="muted" id="paste-msg"></p>
+      </details>`;
   }
+
+  // ---------- 貼上行程表 → 停駕點 ----------
+  // 回傳 [{ name, eta:"YYYY-MM-DDTHH:MM", type, guessed }]；baseDate = "YYYY-MM-DD"
+  function parseSchedule(text, baseDate) {
+    const z2 = n => String(n).padStart(2, "0");
+    const toW = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[：]/g, ":");
+    let date = baseDate, year = Number(baseDate.slice(0, 4)), lastMin = -1, dayShift = 0;
+    const base = new Date(baseDate + "T12:00:00+08:00");
+    const addDays = n => { const d = new Date(base.getTime() + n * 864e5); return T.ymd(d).map((x, i) => i ? z2(x) : x).join("-"); };
+    const NUM = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7 };
+    const out = [];
+    for (let raw of text.split(/\r?\n/)) {
+      let line = toW(raw).trim(); if (!line) continue;
+      // 換日期：2/21、2月21日、第二天、Day 2
+      const md = line.match(/(?:^|[^\d:])(\d{1,2})\s*[\/月]\s*(\d{1,2})\s*日?/);
+      const nd = line.match(/第\s*([一二三四五六七\d])\s*[天日]|day\s*(\d)/i);
+      if (md) { const m = +md[1], d = +md[2]; if (m >= 1 && m <= 12 && d >= 1 && d <= 31) { date = `${year}-${z2(m)}-${z2(d)}`; if (date < baseDate && m < Number(baseDate.slice(5, 7))) date = `${year + 1}-${z2(m)}-${z2(d)}`; lastMin = -1; } line = line.replace(md[0], " "); }
+      else if (nd) { dayShift = (NUM[nd[1]] || +nd[1] || +nd[2]) - 1; date = addDays(dayShift); lastMin = -1; line = line.replace(nd[0], " "); }
+      // 時間：08:00、8點30分、14時、上午/下午/晚上
+      const tm = line.match(/(上午|早上|清晨|中午|下午|晚上|傍晚|凌晨)?\s*(\d{1,2})\s*(?::|點|時)\s*(\d{1,2}|半)?\s*分?/);
+      let min = null;
+      if (tm) {
+        let h = +tm[2], m = tm[3] === "半" ? 30 : +(tm[3] || 0);
+        if (/下午|晚上|傍晚/.test(tm[1] || "") && h < 12) h += 12;
+        if (tm[1] === "中午" && h < 11) h += 12;
+        if (h <= 23 && m <= 59) { min = h * 60 + m; line = line.replace(tm[0], " "); }
+      }
+      // 沒寫上下午、時間又比上一站早很多（例如 1:30 接在 11:30 後面）→ 當成下午
+      if (min != null && !(tm && tm[1]) && lastMin >= 0 && min < lastMin && min + 720 >= lastMin && min < 720) min += 720;
+      let name = line.replace(/^[\s\-–—~～→>、,，.。:：|｜•●○◎★☆▶►]+|[\s\-–—~～→>、,，.。:：|｜]+$/g, "")
+        .replace(/^(抵達|到達|前往|至|到)\s*/, "").replace(/\s*(抵達|到達)$/, "").trim();
+      if (!name && min == null) continue;
+      const guessed = min == null;
+      if (min == null) min = lastMin >= 0 ? lastMin : 8 * 60;
+      lastMin = min;
+      const type = /起駕|出發|啟程/.test(name) ? "start" : /回駕|安座|回宮|入廟|返廟/.test(name) ? "end" : /午休|午餐|用餐|休息|中餐/.test(name) ? "rest" : "stop";
+      out.push({ name: name || "（未命名）", eta: `${date}T${z2(Math.floor(min / 60))}:${z2(min % 60)}`, type, guessed });
+    }
+    // 只有第一站是起駕、最後一站是回駕；中間的「出發」「回宮」（多日活動）當一般停駕
+    out.forEach((s, i) => { if ((s.type === "start" && i) || (s.type === "end" && i < out.length - 1)) s.type = "stop"; });
+    if (out.length) out[0].type = "start";
+    return out;
+  }
+  // 停駕點名稱對應名冊：同縣市、名稱完全相同（或括號外相同）且只有一間 → 帶入座標
+  function locate(name) {
+    const county = (S.temple.address || S.region || "").slice(0, 3).replace("台", "臺");
+    const key = name.replace(/[（(].*?[）)]/g, "").replace(/\s/g, "").replace(/^台/, "臺");
+    if (key.length < 3 || !REG.length) return null;
+    const pool = REG.filter(r => r.lat != null && (!county || (r.county || "").replace("台", "臺") === county));
+    const nm = r => r.name.replace(/^台/, "臺");
+    let hits = pool.filter(r => nm(r) === key);                       // 名稱完全相同
+    if (!hits.length && county) hits = pool.filter(r => nm(r).endsWith(key) || key.endsWith(nm(r)) && nm(r).length >= 3);   // 例：祀典武廟 ↔ 臺灣祀典武廟
+    return hits.length === 1 ? hits[0] : null;
+  }
+  function importSchedule() {
+    const text = document.getElementById("paste-text").value;
+    const base = (S.start || (S.stops.length ? S.stops[S.stops.length - 1].eta : "") || T.ymd(T.now()).map((x, i) => i ? String(x).padStart(2, "0") : x).join("-")).slice(0, 10);
+    const rows = parseSchedule(text, base);
+    if (!rows.length) { document.getElementById("paste-msg").textContent = "看不出行程，請一行寫一站，例如「09:30 海佃里活動中心」。"; return; }
+    let located = 0;
+    rows.forEach((r, k) => {
+      const st = { name: r.name, eta: r.eta, type: S.stops.length || k ? r.type : "start", note: "", intro: "", join: false, joinNote: "", lat: null, lng: null };
+      if (r.type === "start" || r.type === "end") {
+        // 起駕、回駕多半在本廟
+        if (/^(本宮|本廟|本殿)?\s*(起駕|回駕|回駕安座|安座|回宮)$/.test(r.name) && S.temple.lat) { st.lat = S.temple.lat; st.lng = S.temple.lng; located++; }
+      }
+      if (st.lat == null) { const g = locate(r.name); if (g) { st.lat = g.lat; st.lng = g.lng; st.note = "位置取自寺廟名冊，請確認"; located++; } }
+      S.stops.push(st);
+    });
+    if (!S.start) S.start = rows[0].eta;
+    if (!S.end) S.end = rows[rows.length - 1].eta;
+    const guess = rows.filter(r => r.guessed).length;
+    pasteOpen = true; renderEvent(); renderStops(); save();
+    const n = S.stops.findIndex(s => !s.lat); if (n >= 0) setPick({ kind: "stops", i: n });
+    document.getElementById("paste-msg").innerHTML = `✅ 加入 ${rows.length} 站，${located} 站已自動放好位置` +
+      (n >= 0 ? `，其餘請在地圖上依序點位置。` : "。") + (guess ? `<br><span class="warn-text">有 ${guess} 站沒寫時間，先用上一站的時間，請檢查。</span>` : "");
+  }
+  window.__parseSchedule = parseSchedule;
 
   function renderPois() {
     document.getElementById("sec-pois").innerHTML = `<h2>🍱 供餐、廁所、停車、醫護（選填）</h2>
@@ -277,6 +362,8 @@
       const prev = S.stops[S.stops.length - 1];
       S.stops.push({ name: "", eta: prev ? prev.eta : S.start, type: S.stops.length ? "stop" : "start", note: "", intro: "", join: false, joinNote: "", lat: null, lng: null });
       setPick({ kind: "stops", i: S.stops.length - 1 }); renderStops(); save();
+    } else if (b.id === "paste-go") {
+      importSchedule();
     } else if (b.id === "add-poi") {
       S.pois.push({ type: "food", name: "", note: "", lat: null, lng: null });
       setPick({ kind: "pois", i: S.pois.length - 1 }); renderPois(); save();
