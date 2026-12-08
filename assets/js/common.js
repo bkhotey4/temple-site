@@ -213,6 +213,15 @@
     if (!a || !a.auto) return "";
     return ` <a class="ann-src" href="${esc(a.url || "#")}" target="_blank" rel="noopener">（自動擷取自${esc(a.source || "官方來源")}，以原文為準 ›）</a>`;
   }
+  // 搜尋引擎用：結構化資料（JSON-LD）、標準網址、說明、noindex
+  function seo({ jsonld, canonical, description, noindex }) {
+    const head = document.head;
+    const meta = (name, content) => { let m = head.querySelector(`meta[name="${name}"]`); if (!m) { m = document.createElement("meta"); m.name = name; head.appendChild(m); } m.content = content; };
+    if (description) meta("description", description.slice(0, 160));
+    if (noindex) meta("robots", "noindex");
+    if (canonical) { let l = head.querySelector('link[rel="canonical"]'); if (!l) { l = document.createElement("link"); l.rel = "canonical"; head.appendChild(l); } l.href = canonical; }
+    if (jsonld) { const sc = document.createElement("script"); sc.type = "application/ld+json"; sc.textContent = JSON.stringify(jsonld).replace(/</g, "\\u003c"); head.appendChild(sc); }
+  }
   function lineShareUrl(url, text) {
     return "https://social-plugins.line.me/lineit/share?url=" + encodeURIComponent(url) +
       (text ? "&text=" + encodeURIComponent(text) : "");
@@ -437,5 +446,5 @@
 
   window.T = { store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
     routeLegs, routeLine, pathM, pointAlong, palanquinAt,
-    baseUrl, eventUrl, shareUrl, annSrc, lineShareUrl, navUrl, esc, initFontToggle, showLoadError, params };
+    baseUrl, eventUrl, shareUrl, seo, annSrc, lineShareUrl, navUrl, esc, initFontToggle, showLoadError, params };
 })();

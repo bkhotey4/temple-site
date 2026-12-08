@@ -19,6 +19,20 @@
 
   if (ev.theme && ev.theme.color) document.documentElement.style.setProperty("--brand", ev.theme.color);
   document.title = `${ev.title}｜${ev.temple.name}`;
+  // 搜尋引擎：正式活動加上 Event 結構化資料（Google 搜尋可能顯示日期、地點）；範例活動不讓搜尋引擎收錄
+  T.seo(ev.demo || T.params.get("draft") ? { noindex: true } : {
+    canonical: T.eventUrl(ev),
+    description: `${T.solarText(new Date(ev.start))} ${ev.temple.name}${ev.title}：時間、路線、停駕點、交通管制。${ev.summary || ""}`,
+    jsonld: {
+      "@context": "https://schema.org", "@type": "Event", name: ev.title, startDate: ev.start, endDate: ev.end,
+      eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+      isAccessibleForFree: true, description: ev.summary || "", url: T.eventUrl(ev),
+      image: [T.baseUrl() + "assets/og/" + encodeURIComponent(ev.id) + ".png"],
+      location: { "@type": "Place", name: ev.temple.name, address: ev.temple.address || ev.region || "",
+        geo: ev.temple.lat ? { "@type": "GeoCoordinates", latitude: ev.temple.lat, longitude: ev.temple.lng } : undefined },
+      organizer: { "@type": "Organization", name: ev.temple.name, url: ev.temple.facebook || undefined }
+    }
+  });
   document.getElementById("top-title").textContent = ev.temple.name;
 
   const start = new Date(ev.start), end = new Date(ev.end);
