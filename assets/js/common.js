@@ -271,6 +271,88 @@
   }
   function distText(m) { return m < 1000 ? Math.round(m / 10) * 10 + " 公尺" : (m / 1000).toFixed(1) + " 公里"; }
 
+  // ---- 遶境路線：沿道路的步行路線（建資料時用 OSRM foot 預先算好，存在 events.json 的 legs）----
+  // ev.legs[i] = 第 i 站 → 第 i+1 站沿路走的座標 [[lng,lat], ...]，頭尾就是兩站的座標。
+  // 站點被移動過（頭尾對不上）或還沒算過的段，就先用直線代替，等下次更新資料時重新計算。
+  function routeLegs(ev) {
+    const st = (ev && ev.stops || []).filter(s => s.lat != null && s.lng != null);
+    const legs = ev && Array.isArray(ev.legs) ? ev.legs : [];
+    const out = [];
+    for (let i = 0; i < st.length - 1; i++) {
+      const a = [st[i].lng, st[i].lat], b = [st[i + 1].lng, st[i + 1].lat], L = legs[i];
+      const ok = Array.isArray(L) && L.length >= 2 && distM(L[0], a) < 15 && distM(L[L.length - 1], b) < 15;
+      out.push(ok ? L : [a, b]);
+    }
+    return out;
+  }
+  // 把各段接成一整條線（畫地圖用）
+  function routeLine(legs) {
+    const line = [];
+    legs.forEach(L => L.forEach((p, j) => { if (!(j === 0 && line.length && distM(line[line.length - 1], p) < 0.5)) line.push(p); }));
+    return line;
+  }
+  function pathM(c) { let m = 0; for (let i = 0; i < c.length - 1; i++) m += distM(c[i], c[i + 1]); return m; }
+  // 沿著路線走到 f（0～1，依距離）的位置；bearing 是行進方向（北=0，順時針度數），給小角色轉向用
+  function pointAlong(c, f) {
+    if (!c || !c.length) return null;
+    if (c.length === 1) return { lngLat: c[0], bearing: 0 };
+    f = Math.max(0, Math.min(1, f || 0));
+    const target = pathM(c) * f;
+    let acc = 0;
+    for (let i = 0; i < c.length - 1; i++) {
+      const d = distM(c[i], c[i + 1]);
+      if (acc + d >= target || i === c.length - 2) {
+        const r = d ? Math.min(1, Math.max(0, (target - acc) / d)) : 0;
+        const a = c[i], b = c[i + 1];
+        const bearing = (Math.atan2((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI + 360) % 360;
+        return { lngLat: [a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r], bearing, seg: i };
+      }
+      acc += d;
+    }
+  }
+
+  // ---- 神轎位置（共用）：依時間表推估，不需 GPS，沿道路走 ----
+  // stops：每站要有 adj（調整後抵達時間 Date，沒有就用 eta）；legs：routeLegs(ev)；time：要算的時間（預設現在）
+  // 回傳 { idx, nextIdx, pct, lngLat, bearing, atStop, moving, text, sub }；站數不足回傳 null
+  // 還沒起駕／已回駕時 lngLat 是 null（地圖上不畫神轎），waitAt 是起駕點／回駕點
+  // 規則：抵達一站後先停留（最多 20 分鐘、或這段時間的 3 成），再沿路線以等速走到下一站
+  function palanquinAt(stops, legs, time) {
+    if (!stops || stops.length < 2) return null;
+    const at = s => (s.adj || new Date(s.eta)).getTime();
+    const t = (time ? new Date(time) : now()).getTime();
+    const first = at(stops[0]), last = at(stops[stops.length - 1]);
+    const ll = s => [s.lng, s.lat];
+    if (t < first) {
+      const d = relDays(new Date(first));
+      return { idx: -1, nextIdx: 0, pct: 0, lngLat: null, waitAt: ll(stops[0]), bearing: 0, atStop: false, moving: false, before: true, text: "尚未起駕",
+        sub: `${d > 0 ? d + " 天後，" : "今天 "}${timeText(new Date(first))} 於「${stops[0].name}」起駕` };
+    }
+    if (t > last) return { idx: stops.length, nextIdx: -1, pct: 100, lngLat: null, waitAt: ll(stops[stops.length - 1]), bearing: 0, atStop: false, moving: false, done: true,
+      text: "已回駕安座", sub: "活動圓滿結束，感謝大家參與！" };
+    for (let i = 0; i < stops.length - 1; i++) {
+      const a = stops[i], b = stops[i + 1], ta = at(a), tb = at(b);
+      if (t >= ta && t < tb) {
+        const pct = Math.round(((t - first) / (last - first)) * 100);
+        const mins = Math.round((tb - t) / 60000);
+        // 下一站在隔天以後、而且相隔超過 6 小時（多日活動過夜、駐駕）：神轎停在這一站，不要畫成在路上慢慢走
+        if (tb - ta > 6 * 36e5 && shortDate(new Date(ta)) !== shortDate(new Date(tb))) {
+          return { idx: i, nextIdx: i + 1, pct, lngLat: ll(a), bearing: 0, atStop: true, moving: false,
+            text: `在「${a.name}」駐駕／休息中`,
+            sub: `下一個行程「${b.name}」${relDays(new Date(tb)) > 0 ? shortDate(new Date(tb)) + " " : ""}${timeText(new Date(tb))} 開始` };
+        }
+        const dwell = Math.min(20 * 60000, (tb - ta) * 0.3);
+        const leg = (legs && legs[i]) || [ll(a), ll(b)];
+        const f = t - ta < dwell ? 0 : (t - ta - dwell) / (tb - ta - dwell);
+        const p = pointAlong(leg, f) || { lngLat: ll(a), bearing: 0 };
+        const atStop = t - ta < dwell;
+        return { idx: i, nextIdx: i + 1, pct, lngLat: p.lngLat, bearing: p.bearing, atStop, moving: !atStop, legPct: f,
+          text: atStop ? `在「${a.name}」附近` : `「${a.name}」→「${b.name}」途中`,
+          sub: `下一站「${b.name}」預計 ${timeText(new Date(tb))} 抵達（約 ${mins >= 60 ? Math.floor(mins / 60) + " 小時 " : ""}${mins % 60} 分鐘後）` };
+      }
+    }
+    return null;
+  }
+
   // ---- 行事曆檔（.ics）：手機行事曆會自己提醒，網頁關掉也有效 ----
   // items: [{uid, start: Date, end?: Date, allDay?: bool, title, desc?, location?, url?, alarms?: [提前分鐘數]}]
   function ics(items, calName) {
@@ -338,5 +420,6 @@
   });
 
   window.T = { store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, solarText, timeText, shortDate, ymd, relDays, eventStatus,
+    routeLegs, routeLine, pathM, pointAlong, palanquinAt,
     baseUrl, eventUrl, shareUrl, annSrc, lineShareUrl, navUrl, esc, initFontToggle, showLoadError, params };
 })();

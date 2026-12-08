@@ -36,7 +36,8 @@
     const adj = hit ? new Date(orig.getTime() + delay * 60000) : orig;
     return Object.assign({}, s, { i, orig, adj });
   });
-  const pos = estimatePosition(stops);
+  const legs = T.routeLegs(ev);              // 沿道路的各段路線（沒算過的段先用直線）
+  const pos = T.palanquinAt(stops, legs);   // 神轎位置：共用函式，其他功能可傳不同時間呼叫
 
   // ---- 公告列 ----
   renderTicker();
@@ -154,7 +155,7 @@
   document.getElementById("btn-ics").onclick = () => downloadICS();
 
   // ---- 地圖 ----
-  const line = (ev.route && ev.route.length) ? ev.route : stops.map(s => [s.lng, s.lat]);
+  const line = T.routeLine(legs);
   const map = MapUtil.createMap("map", { center: [ev.temple.lng, ev.temple.lat], zoom: 14, pitch: 55 });
   const fitRoute = (o) => MapUtil.fitPoints(map, line.concat((ev.pois || []).map(p => [p.lng, p.lat])), o);
   fitRoute();
@@ -241,7 +242,7 @@
   document.getElementById("view-route").onclick = () => fitRoute({ duration: 1000 });
 
   // 給 event-extra.js（提醒、隨香、設施、預警、遠端看）用
-  window.__EV = { ev, stops, pos, map, line, delay, multi, url, stopMarkers };
+  window.__EV = { ev, stops, pos, map, line, legs, delay, multi, url, stopMarkers };
   window.dispatchEvent(new Event("ev-ready"));
 
   // ===== helpers =====
@@ -268,43 +269,6 @@
       <a class="nav" href="${T.navUrl(s.lat, s.lng)}" target="_blank" rel="noopener">🧭 導航到這裡</a>
       <button class="link-btn" data-fly="${idx}">🗺️ 在地圖上看</button>
     </li>`;
-  }
-
-  // 依時間表推估神轎位置（不需 GPS）
-  function estimatePosition(stops) {
-    if (stops.length < 2) return null;
-    const t = T.now().getTime();
-    const first = stops[0].adj.getTime(), last = stops[stops.length - 1].adj.getTime();
-    if (t < first) {
-      const d = T.relDays(stops[0].adj);
-      return { idx: -1, nextIdx: 0, pct: 0, text: "尚未起駕", sub: `${d > 0 ? d + " 天後，" : "今天 "}${T.timeText(stops[0].adj)} 於「${stops[0].name}」起駕` };
-    }
-    if (t > last) return { idx: stops.length, nextIdx: -1, pct: 100, text: "已回駕安座", sub: "活動圓滿結束，感謝大家參與！" };
-    for (let i = 0; i < stops.length - 1; i++) {
-      const a = stops[i], b = stops[i + 1];
-      const ta = a.adj.getTime(), tb = b.adj.getTime();
-      if (t >= ta && t < tb) {
-        const pct = Math.round(((t - first) / (last - first)) * 100);
-        const mins = Math.round((tb - t) / 60000);
-        // 下一站在隔天以後、而且相隔超過 6 小時（多日活動過夜、駐駕）：神轎停在這一站，不要畫成在路上慢慢走
-        if (tb - ta > 6 * 36e5 && T.shortDate(a.adj) !== T.shortDate(b.adj)) {
-          return {
-            idx: i, nextIdx: i + 1, pct, lngLat: [a.lng, a.lat], atStop: true,
-            text: `在「${a.name}」駐駕／休息中`,
-            sub: `下一個行程「${b.name}」${T.relDays(b.adj) > 0 ? T.shortDate(b.adj) + " " : ""}${T.timeText(b.adj)} 開始`
-          };
-        }
-        const f = (t - ta) / (tb - ta);
-        const lngLat = [a.lng + (b.lng - a.lng) * f, a.lat + (b.lat - a.lat) * f];
-        const atStop = (t - ta) < 20 * 60000;
-        return {
-          idx: i, nextIdx: i + 1, pct, lngLat, atStop,
-          text: atStop ? `在「${a.name}」附近` : `「${a.name}」→「${b.name}」途中`,
-          sub: `下一站「${b.name}」預計 ${T.timeText(b.adj)} 抵達（約 ${mins >= 60 ? Math.floor(mins / 60) + " 小時 " : ""}${mins % 60} 分鐘後）`
-        };
-      }
-    }
-    return null;
   }
 
   function downloadICS() {
