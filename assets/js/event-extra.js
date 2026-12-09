@@ -51,6 +51,7 @@
         <button class="btn" id="rm-notify">🔔 開啟提醒</button>
         <button class="btn ghost" id="rm-ics">📅 加入手機行事曆</button>
       </div>
+      <div id="rm-catch"></div>
       <p class="muted" style="font-size:.85rem">「開啟提醒」需要讓這個網頁開著；「加入手機行事曆」關掉網頁也會響。時間是依時間表和最新公告推估，若有延後，再打開這頁會自動重算並提示。</p>
     </section>`;
 
@@ -71,7 +72,7 @@
       if (!t) return null;
       if (t.type === "stop") { const s = stops[t.idx]; return s ? { time: s.adj, label: s.name } : null; }
       // 自己選的地點：投影到沿道路的路線上，用和神轎位置相同的算法推估經過時間
-      const best = T.passTimeAt(stops, C.legs, [t.lng, t.lat]);
+      const best = T.passTimeAt(stops, C.legs, [t.lng, t.lat], t.leg);
       if (!best) return null;
       const where = t.type === "map" ? "你在地圖上選的地方" : "你附近的路段";
       return { time: best.time, label: `${where}（離路線約 ${T.distText(best.d)}，介於「${stops[best.i].name}」和「${stops[best.i + 1].name}」之間）`, far: best.d > 1500 };
@@ -129,6 +130,48 @@
         });
       } else { target = { type: "stop", idx: Number(v.split(":")[1]) }; showMine(); showEta(); save(); }
     };
+    // 🏃 現在出發去接駕：活動當天（起駕前 12 小時起）才顯示
+    const firstT = stops[0].adj.getTime(), lastT = stops[stops.length - 1].adj.getTime();
+    if (T.now().getTime() > firstT - 12 * 36e5 && T.now().getTime() < lastT) {
+      $("rm-catch").innerHTML = `<div class="catch-box"><button class="btn ghost" id="rm-go">🏃 我現在出發，去哪裡最快遇到神轎？</button><div id="rm-go-out" aria-live="polite"></div></div>`;
+      let goMk = null;
+      $("rm-go").onclick = () => {
+        const out = $("rm-go-out");
+        if (!navigator.geolocation) { out.textContent = "這台裝置不支援定位。"; return; }
+        out.textContent = "定位中…";
+        navigator.geolocation.getCurrentPosition(p => {
+          const here = [p.coords.longitude, p.coords.latitude];
+          show(T.catchPoint(stops, C.legs, here));
+        }, () => { out.textContent = "無法取得位置，請確認有允許定位。"; }, { enableHighAccuracy: true, timeout: 10000 });
+        function show(r) {
+          if (goMk) { goMk.remove(); goMk = null; }
+          if (!r || !r.ok) { out.innerHTML = r && r.reason === "done" ? "神轎已經回駕了。" : "依時間表推估，走路已經趕不上神轎了 🙏 可以看「神轎現在在哪」決定要不要搭車追。"; return; }
+          const atS = [stops[r.i], stops[r.i + 1]].find(x => T.distM([x.lng, x.lat], r.lngLat) < 30);
+          const seg = atS ? `「${atS.name}」` : `「${stops[r.i].name}」→「${stops[r.i + 1].name}」之間的路上`;
+          const hm = m => m >= 60 ? `${Math.floor(m / 60)} 小時${m % 60 ? " " + (m % 60) + " 分鐘" : ""}` : m + " 分鐘";
+          const far = r.walkMin > 45;
+          out.innerHTML = `<div class="eta-box">🚶 走路約 <b>${r.walkMin} 分鐘</b>（約 ${T.distText(r.dist)}）到 ${T.esc(seg)}，
+            神轎預計 <b>${tt(r.time)}</b> 經過，你大約可以提早 ${hm(r.spare)}到。
+            ${far ? `<br><span class="warn-text">路有點遠，建議搭車或騎車。</span>` : ""}
+            ${r.near ? `<br>不想走那麼遠：走 ${r.near.walkMin} 分鐘到「${T.esc(stops[r.near.i].name)}」→「${T.esc(stops[r.near.i + 1].name)}」之間，神轎約 ${tt(r.near.time)} 經過（要等比較久）。<button class="btn small ghost" id="rm-go-near">改去這裡</button>` : ""}</div>
+            <div class="btn-row"><a class="btn" href="${T.navUrl(r.lngLat[1].toFixed(5), r.lngLat[0].toFixed(5))}" target="_blank" rel="noopener">🧭 導航過去</a>
+            <button class="btn ghost" id="rm-go-set">🔔 就在這裡等，幫我提醒</button></div>`;
+          if (map && window.maplibregl) {
+            const el = document.createElement("div"); el.className = "marker-poi"; el.textContent = "🏃"; el.title = "最快遇到神轎的地方";
+            goMk = new maplibregl.Marker({ element: el }).setLngLat(r.lngLat).addTo(map);
+          }
+          $("rm-go-set").onclick = () => {
+            target = { type: "map", lng: +r.lngLat[0].toFixed(5), lat: +r.lngLat[1].toFixed(5), leg: r.i };
+            $("rm-where").value = "map";
+            if (goMk) { goMk.remove(); goMk = null; }
+            showMine(); showEta(); save();
+            T.toast("已設成等待地點，記得按「開啟提醒」或加入行事曆");
+          };
+          if (r.near) $("rm-go-near").onclick = () => show(r.near);
+        }
+      };
+    }
+
     function save(extra) {
       const e = etaFor(target); if (!e) return;
       const o = Object.assign({}, target, { minutes: Number($("rm-min").value), eta: e.time.toISOString() }, saved && saved.ics ? { ics: true } : {}, extra || {});
