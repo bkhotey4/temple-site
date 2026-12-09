@@ -423,3 +423,4 @@ details.along[open] > summary::after { content: " ▴"; }
 .timeline li.day-head::before { display: none; }
 .catch-box { border-top: 1px dashed #e2c9a8; margin-top: 12px; padding-top: 10px; }
 @media (max-width: 400px) { .ic-narrow-hide { display: none; } }
+.btn.live-btn { background: #c62828; color: #fff; }

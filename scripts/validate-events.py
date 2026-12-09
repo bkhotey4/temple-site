@@ -62,6 +62,7 @@ for n, ev in enumerate(events, 1):
     if not tp.get("name"): E(w, "temple 裡沒有廟名 name")
     ll(w + " 的廟", tp, need=False)
     if ev.get("liveCsv") and not str(ev["liveCsv"]).startswith("https://"): E(w, "liveCsv 要是 https:// 開頭的 Google 試算表發布網址")
+    if ev.get("liveUrl") and not str(ev["liveUrl"]).startswith("https://"): E(w, "liveUrl（直播網址）要是 https:// 開頭")
     if ev.get("status") and ev["status"] not in ("cancelled", "postponed", "scheduled", "取消", "延期", "照常"):
         E(w, f"status 只能是 cancelled（取消）、postponed（延期）或留空：{ev['status']!r}")
     stops = ev.get("stops") or []
