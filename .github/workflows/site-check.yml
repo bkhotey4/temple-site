@@ -1,5 +1,6 @@
 # 網站健檢：每次推上來（含 PR）都檢查活動資料格式、程式語法，並用瀏覽器打開主要頁面確認沒有錯誤。
 # 紅色 ✗ 就點進去看「哪一場活動、哪一欄」要改。
+# 另外用 360px 手機尺寸檢查：不能左右滑動、無障礙（axe）沒有嚴重問題。
 name: Site check
 on:
   push: {}
@@ -17,10 +18,11 @@ jobs:
         run: bash scripts/check-site.sh
       - name: 安裝瀏覽器
         run: |
-          npm i --no-save --no-package-lock playwright@1
+          npm i --no-save --no-package-lock playwright@1 axe-core@4
           npx playwright install --with-deps chromium
       - name: 打開主要頁面（健檢）
         run: |
           python3 -m http.server 8099 >/dev/null 2>&1 &
           sleep 2
           node tests/smoke.mjs
+          node tests/a11y.mjs
