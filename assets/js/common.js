@@ -485,6 +485,24 @@
     return { year: y, season: false };
   }
 
+  // ---- 單一寺廟的完整資料（地址、電話…）：從 data/t/ 分檔抓（約 1/64），和 build-temple-shards.py 同算法 ----
+  const shardCache = new Map();
+  function templeShardNo(id) {
+    let h = 2166136261;
+    for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+    return ((h ^ (h >>> 15)) >>> 0) % 64;
+  }
+  async function templeInfo(id) {
+    const k = templeShardNo(id);
+    if (!shardCache.has(k)) shardCache.set(k, fetch("data/t/" + k + ".json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }));
+    try {
+      const S = await shardCache.get(k), row = S.rows.find(x => x[0] === String(id));
+      if (!row) return null;
+      const o = {}; S.fields.forEach((f, i) => (o[f] = row[i]));
+      return o;
+    } catch (e) { shardCache.delete(k); return null; }
+  }
+
   // ---- 行事曆檔（.ics）：手機行事曆會自己提醒，網頁關掉也有效 ----
   // items: [{uid, start: Date, end?: Date, allDay?: bool, title, desc?, location?, url?, alarms?: [提前分鐘數]}]
   function ics(items, calName) {
@@ -551,7 +569,7 @@
     document.body.prepend(b);
   });
 
-  window.T = { passTimeAt, catchPoint, taisui, taisuiYear, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
+  window.T = { templeInfo, templeShardNo, passTimeAt, catchPoint, taisui, taisuiYear, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
     routeLegs, routeLine, pathM, pointAlong, palanquinAt,
     baseUrl, eventUrl, shareUrl, seo, annSrc, lineShareUrl, navUrl, esc, initFontToggle, showLoadError, params };
 })();

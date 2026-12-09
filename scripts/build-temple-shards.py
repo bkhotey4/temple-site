@@ -4,6 +4,7 @@
 
 用法：python scripts/build-temple-shards.py
 temples.json 或 temples_osm.json 更新後要跑一次（每月的 refresh-temples 會自動跑）。
+另外產生 data/temples-home.json（首頁地圖用的精簡檔）。
 分檔規則：FNV-1a 雜湊（32 位元）再 h ^= h>>15，取 % 64（temple.js 用同樣算法）。"""
 import json, math, os
 from collections import defaultdict
@@ -62,6 +63,11 @@ for k in range(N):
     json.dump({"updatedAt": D.get("updatedAt"), "fields": D["fields"] + ["osm"], "rows": rs,
                "near": {r[F["id"]]: near[r[F["id"]]] for r in rs if r[F["id"]] in near}},
               open(f"data/t/{k}.json", "w", encoding="utf-8", newline="\n"), ensure_ascii=False, separators=(",", ":"))
+# 首頁地圖用的精簡檔：只留地圖、搜尋、篩選要用的欄位（地址、電話點開時再從分檔抓），手機下載量少約四成
+HF = ["id", "name", "god", "county", "district", "lng", "lat"]
+json.dump({"updatedAt": D.get("updatedAt"), "regCount": len(D["rows"]), "fields": HF + ["osm"],
+           "rows": [[r[F[f]] for f in HF] + [r[-1]] for r in rows]},
+          open("data/temples-home.json", "w", encoding="utf-8", newline="\n"), ensure_ascii=False, separators=(",", ":"))
 # 神明生日頁只需要「各主神有幾間廟」，不用為了這個下載整份名冊
 from collections import Counter
 gc = Counter((r[F["god"]] or "") for r in D["rows"])
