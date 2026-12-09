@@ -198,7 +198,10 @@
   }
 
   if (!hasXY) return;
-  await T.afterPaint();
+  const mapEl = document.getElementById("map");
+  await MapUtil.whenVisible(mapEl);
+  try { await MapUtil.loadLib(); }
+  catch (e) { mapEl.innerHTML = `<p class="muted" style="padding:12px">地圖載入失敗，請檢查網路後重新整理。</p>`; return; }
   const map = MapUtil.createMap("map", { center: ll, zoom: 15.5, pitch: 55 });
   const el = document.createElement("div"); el.className = "marker-temple"; el.textContent = "⛩️ " + name;
   new maplibregl.Marker({ element: el }).setLngLat(ll).addTo(map);
