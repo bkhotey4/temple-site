@@ -308,6 +308,22 @@
     ["有應公（萬善爺）", /萬善|有應|大眾爺|百姓公|義民/]
   ];
   // 最近看過（活動頁、寺廟頁記錄，首頁顯示捷徑）：最多 8 筆，只存在這支手機
+  // 📲 加到主畫面：Android 用瀏覽器的安裝提示，iPhone 教他按分享鈕
+  let installEv = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEv = e; document.querySelectorAll("[data-install-slot]").forEach(installHint); });
+  function installHint(el) {
+    if (!el) return;
+    el.setAttribute("data-install-slot", "");
+    const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !/CriOS|FxiOS|Line\//.test(navigator.userAgent);
+    if (standalone) { el.innerHTML = ""; return; }
+    if (installEv) {
+      el.innerHTML = `<button class="btn small ghost" type="button">📲 加到手機主畫面</button><p class="muted" style="font-size:.85rem">像 App 一樣一點就開，沒網路也看得到看過的頁面。</p>`;
+      el.querySelector("button").onclick = async () => { installEv.prompt(); try { await installEv.userChoice; } catch (e) {} installEv = null; el.innerHTML = ""; };
+    } else if (ios) {
+      el.innerHTML = `<p class="muted" style="font-size:.85rem">📲 iPhone：按下方的分享鈕 <b>⬆️</b>，選「加入主畫面」，之後像 App 一樣一點就開。</p>`;
+    }
+  }
   function addRecent(item) {
     try {
       const list = store.get("recent", []).filter(x => !(x.type === item.type && x.id === item.id));
@@ -598,7 +614,7 @@
     document.body.prepend(b);
   });
 
-  window.T = { afterPaint, addRecent, matchQ, translateLinks, templeInfo, templeShardNo, passTimeAt, catchPoint, taisui, taisuiYear, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
+  window.T = { installHint, afterPaint, addRecent, matchQ, translateLinks, templeInfo, templeShardNo, passTimeAt, catchPoint, taisui, taisuiYear, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
     routeLegs, routeLine, pathM, pointAlong, palanquinAt,
     baseUrl, eventUrl, shareUrl, seo, annSrc, lineShareUrl, navUrl, esc, initFontToggle, showLoadError, params };
 })();

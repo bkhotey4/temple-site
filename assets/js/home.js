@@ -144,7 +144,8 @@
     const f = Festivals.upcoming(120)[0];
     const b = document.getElementById("fest-banner");
     if (f && b) {
-      b.innerHTML = `<span style="font-size:1.8rem">🎂</span><span><b>${T.esc(f.name)}</b>　${f.days === 0 ? "就是今天！" : `還有 ${f.days} 天`}<br>
+      const now = T.now();
+      b.innerHTML = `<span style="font-size:1.8rem">🎂</span><span><small class="muted">今天 ${T.shortDate(now)}（${T.esc(T.lunar(now).text)}）</small><br><b>${T.esc(f.name)}</b>　${f.days === 0 ? "就是今天！" : `還有 ${f.days} 天`}<br>
         <span class="muted">${T.solarText(f.date)}　${T.lunar(f.date).text}　｜看全年神明生日行事曆 ›</span></span>`;
       b.hidden = false;
     }
