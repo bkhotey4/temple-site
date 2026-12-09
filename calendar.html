@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261211k">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261211l">
 </head>
 <body>
   <header class="topbar">
@@ -24,12 +24,13 @@
   </header>
   <main class="wrap" id="app"><div class="card">載入中…</div></main>
   <footer><p>神明生日日期採台灣民間常見說法，各廟可能不同，請以各廟公告為準。農曆由瀏覽器自動換算。</p></footer>
-  <script src="assets/js/config.js?v=20261211k"></script>
-  <script src="assets/js/common.js?v=20261211k"></script>
-  <script src="assets/js/festivals.js?v=20261211k"></script>
-  <script src="assets/js/official-fest.js?v=20261211k"></script>
+  <script defer src="assets/js/config.js?v=20261211l"></script>
+  <script defer src="assets/js/common.js?v=20261211l"></script>
+  <script defer src="assets/js/festivals.js?v=20261211l"></script>
+  <script defer src="assets/js/official-fest.js?v=20261211l"></script>
   <script>
-  (async function () {
+  // 上面的檔案都 defer，等它們跑完再執行
+  document.addEventListener("DOMContentLoaded", async function () {
     T.initFontToggle();
     const app = document.getElementById("app");
     const list = Festivals.upcoming(370);
@@ -166,7 +167,7 @@
       });
     }
     render();
-  })();
+  });
   </script>
 </body>
 </html>

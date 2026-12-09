@@ -437,3 +437,5 @@ details.b-row:not([open]) > .b-sum::after { content: "展開 ▾"; color: var(--
 section[id], .card[id] { scroll-margin-top: 64px; }
 .recent-row { display: flex; gap: 6px; overflow-x: auto; align-items: center; padding: 2px 0 8px; white-space: nowrap; scrollbar-width: none; }
 .recent-row .chip { text-decoration: none; flex: none; max-width: 14em; overflow: hidden; text-overflow: ellipsis; }
+/* 內容由 JS 填入前先佔住一個畫面高，頁尾不會在載入時跳動（CLS） */
+main#app { min-height: calc(100vh - 120px); }

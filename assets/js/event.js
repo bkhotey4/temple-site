@@ -209,6 +209,7 @@
 
   // ---- 地圖 ----
   const line = T.routeLine(legs);
+  await T.afterPaint();
   const map = MapUtil.createMap("map", { center: [ev.temple.lng, ev.temple.lat], zoom: 14, pitch: 55 });
   const fitRoute = (o) => MapUtil.fitPoints(map, line.concat((ev.pois || []).map(p => [p.lng, p.lat])), o);
   fitRoute();

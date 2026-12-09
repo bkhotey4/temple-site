@@ -14,6 +14,8 @@
     return new Date();
   }
 
+  // 先讓瀏覽器把文字畫出來，再做地圖這種吃 CPU 的事（手機上首屏快很多）
+  const afterPaint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
   async function getJSON(url) {
     const res = await fetch(url, { cache: "no-cache" });
     if (!res.ok) throw new Error(url + " " + res.status);
@@ -593,7 +595,7 @@
     document.body.prepend(b);
   });
 
-  window.T = { addRecent, matchQ, translateLinks, templeInfo, templeShardNo, passTimeAt, catchPoint, taisui, taisuiYear, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
+  window.T = { afterPaint, addRecent, matchQ, translateLinks, templeInfo, templeShardNo, passTimeAt, catchPoint, taisui, taisuiYear, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
     routeLegs, routeLine, pathM, pointAlong, palanquinAt,
     baseUrl, eventUrl, shareUrl, seo, annSrc, lineShareUrl, navUrl, esc, initFontToggle, showLoadError, params };
 })();

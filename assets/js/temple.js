@@ -198,6 +198,7 @@
   }
 
   if (!hasXY) return;
+  await T.afterPaint();
   const map = MapUtil.createMap("map", { center: ll, zoom: 15.5, pitch: 55 });
   const el = document.createElement("div"); el.className = "marker-temple"; el.textContent = "⛩️ " + name;
   new maplibregl.Marker({ element: el }).setLngLat(ll).addTo(map);
