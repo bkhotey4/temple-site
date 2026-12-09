@@ -102,6 +102,49 @@ for e in real:
     if c: counties.setdefault(c, []).append(e)
 for c, evs in counties.items():
     write(f"feeds/{c}.ics", f"{c}廟會遶境（廟會通）", evs)
-json.dump({"updatedAt": now.isoformat(timespec="seconds"), "all": len(real), "events": [e["id"] for e in real], "counties": {c: len(v) for c, v in sorted(counties.items())}},
+
+# ---- 初一十五／初二十六（做牙）拜拜提醒：農曆月首表直接讀 common.js 的 LUNAR_TABLE（和網頁同一份）----
+# 從今年 1/1 起到表的最後；DTSTAMP 固定，內容一年才變一次，不會每次都產生新 commit
+MN = ["", "正月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "冬月", "臘月"]
+DAYS = {1: "初一", 2: "初二", 15: "十五", 16: "十六"}
+common = open("assets/js/common.js", encoding="utf-8").read()
+table = re.search(r'LUNAR_TABLE = "([0-9,]+)"', common).group(1).split(",")
+y0 = datetime(now.year, 1, 1).date()
+def lunar_feed(path, name, days, label):
+    L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//temple-site//feeds//TW", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+         f"X-WR-CALNAME:{esc(name)}", "X-WR-TIMEZONE:Asia/Taipei", "REFRESH-INTERVAL;VALUE=DURATION:P7D", "X-PUBLISHED-TTL:P7D"]
+    n = 0
+    for x in table:
+        start = datetime(int(x[:4]), int(x[4:6]), int(x[6:8])).date()
+        m, leap = int(x[8:10]), x[10] == "1"
+        for d in days:
+            day = start + timedelta(days=d - 1)
+            if day < y0: continue
+            nx = day + timedelta(days=1)
+            mon = ("閏" if leap else "") + MN[m]
+            title = label(m, d, leap) + f"（農曆{mon}{DAYS[d]}）"
+            L += ["BEGIN:VEVENT", f"UID:lunar-{day:%Y%m%d}-{d}@temple-site", f"DTSTAMP:{y0:%Y%m%d}T000000Z",
+                  f"DTSTART;VALUE=DATE:{day:%Y%m%d}", f"DTEND;VALUE=DATE:{nx:%Y%m%d}", f"SUMMARY:{esc(title)}",
+                  f"DESCRIPTION:{esc('附近的廟：' + BASE + '/index.html' + chr(10) + '神明聖誕行事曆：' + BASE + '/calendar.html')}",
+                  "TRANSP:TRANSPARENT",
+                  "BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{esc(title)}", "TRIGGER:-PT4H", "END:VALARM", "END:VEVENT"]
+            n += 1
+    L.append("END:VCALENDAR")
+    with open(path, "w", encoding="utf-8", newline="") as fp:
+        fp.write("\r\n".join(fold(x) for x in L) + "\r\n")
+    return n
+def l115(m, d, leap):
+    if m == 1 and d == 1 and not leap: return "🧧 春節・初一拜拜"
+    if m == 1 and d == 15 and not leap: return "🏮 元宵・十五拜拜"
+    if m == 7 and d == 15 and not leap: return "🙏 中元・十五拜拜"
+    return "🙏 初一拜拜" if d == 1 else "🙏 十五拜拜"
+def l216(m, d, leap):
+    if m == 2 and d == 2 and not leap: return "🧧 頭牙（拜土地公）"
+    if m == 12 and d == 16 and not leap: return "🧧 尾牙（拜土地公）"
+    return "🧧 初二做牙" if d == 2 else "🧧 十六做牙"
+nl = lunar_feed("feeds/lunar-1-15.ics", "初一十五拜拜提醒（廟會通）", [1, 15], l115)
+lunar_feed("feeds/lunar-2-16.ics", "初二十六做牙提醒（廟會通）", [2, 16], l216)
+
+json.dump({"updatedAt": now.isoformat(timespec="seconds"), "lunar": ["lunar-1-15", "lunar-2-16"], "all": len(real), "events": [e["id"] for e in real], "counties": {c: len(v) for c, v in sorted(counties.items())}},
           open("feeds/index.json", "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1)
-print(f"完成：全台 {len(real)} 場，{len(counties)} 個縣市")
+print(f"完成：全台 {len(real)} 場，{len(counties)} 個縣市；初一十五提醒 {nl} 天")

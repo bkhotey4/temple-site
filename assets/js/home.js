@@ -150,5 +150,16 @@
         <span class="muted">北中南東 8 條財神廟路線，一鍵導航 ›</span></span>`;
       b.after(a);
     }
+    // 🙏 今天／明天是初一或十五：小提醒，點了到訂閱頁
+    if (b) for (const i of [0, 1]) {
+      const p = T.lunarParts(new Date(T.now().getTime() + i * 864e5));
+      if (p.day !== 1 && p.day !== 15) continue;
+      const a = document.createElement("a");
+      a.className = b.className; a.href = "calendar.html#lunar"; a.id = "lunar-banner";
+      a.innerHTML = `<span style="font-size:1.8rem">🙏</span><span><b>${i ? "明天" : "今天"}是${T.esc(p.month)}${p.day === 1 ? "初一" : "十五"}</b>　記得拜拜<br>
+        <span class="muted">每次都提醒我（訂閱初一十五行事曆）›</span></span>`;
+      b.after(a);
+      break;
+    }
   }
 })();
