@@ -169,6 +169,7 @@
       <h2 style="justify-content:center">📱 掃描分享給親友</h2>
       <div id="qr"></div>
       <p style="word-break:break-all;color:var(--muted);font-size:.85rem">${T.esc(url)}</p>
+      <div id="install-slot"></div>
     </section>`;
 
   document.getElementById("footer").innerHTML = `
@@ -182,6 +183,8 @@
     const qr = qrcode(0, "M"); qr.addData(url); qr.make();
     document.getElementById("qr").innerHTML = `<img alt="QR code" src="${qr.createDataURL(6, 2)}">`;
   }
+
+  T.installHint(document.getElementById("install-slot"));
 
   // ---- 分享 / 行事曆 ----
   document.getElementById("btn-share").onclick = async () => {

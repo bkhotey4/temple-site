@@ -174,6 +174,13 @@ footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 24
 @media print {
   .topbar, .ticker, .no-print, footer { display: none !important; }
   body { background: #fff; }
+  /* 印出來貼公告欄用：按鈕、表單、地圖、小香、提醒都不印 */
+  .btn, .btn-row, .link-btn, .stop-acts, .xk-card, .xk-off, .remind, .now-pos, .update-bar, .toast,
+  .maplibregl-ctrl, select, input, textarea, .translate-links, .chip { display: none !important; }
+  .map { height: 9cm !important; break-inside: avoid; }
+  .card { box-shadow: none !important; border: 1px solid #ccc; break-inside: avoid-page; }
+  .timeline li { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
 }
 
 /* ===== 寬螢幕：左右排版（手機仍是上下排） ===== */
