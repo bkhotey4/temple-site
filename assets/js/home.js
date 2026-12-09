@@ -150,6 +150,15 @@
         <span class="muted">北中南東 8 條財神廟路線，一鍵導航 ›</span></span>`;
       b.after(a);
     }
+    // 🐉 12 月到元宵：今年犯太歲的生肖
+    const ty = T.taisuiYear();
+    if (b && ty.season) {
+      const t = T.taisui(ty.year), a = document.createElement("a");
+      a.className = b.className; a.href = "guide.html#taisui"; a.id = "taisui-banner";
+      a.innerHTML = `<span style="font-size:1.8rem">🐉</span><span><b>${t.year} ${t.animal}年安太歲</b>　屬${t.animal}、屬${t.chong}的人<br>
+        <span class="muted">哪些年次、什麼時候去、要注意什麼 ›</span></span>`;
+      b.after(a);
+    }
     // 🙏 今天／明天是初一或十五：小提醒，點了到訂閱頁
     if (b) for (const i of [0, 1]) {
       const p = T.lunarParts(new Date(T.now().getTime() + i * 864e5));

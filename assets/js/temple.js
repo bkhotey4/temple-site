@@ -149,6 +149,16 @@
     const v = T.store.get("visited", {})[id];
     vBtn.textContent = v ? `✅ 來過了（${v.date}）` : "👣 我來過了";
     vBtn.className = v ? "btn ghost" : "btn";
+    // 📝 參拜小記：來過了才出現，只存在這支手機
+    let note = document.getElementById("visit-note");
+    if (v && !note) {
+      note = document.createElement("label"); note.id = "visit-note"; note.className = "field";
+      note.innerHTML = `📝 記一句話（只存在這支手機）<input class="in" maxlength="120" placeholder="例如：和媽媽一起來，求了平安符">`;
+      (vBtn.closest(".btn-row") || vBtn).after(note);
+      const inp = note.querySelector("input");
+      inp.value = v.note || "";
+      inp.onchange = () => { const all = T.store.get("visited", {}); if (all[id]) { all[id].note = inp.value.trim(); T.store.set("visited", all); T.toast("已記下"); } };
+    } else if (!v && note) note.remove();
     const inRoute = T.store.get("myRoute", []).some(x => x.id === id);
     rBtn.textContent = inRoute ? "✔️ 已在我的路線" : "⭐ 加入我的參拜路線";
   };

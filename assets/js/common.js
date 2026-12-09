@@ -467,6 +467,24 @@
     return best || { ok: false, reason: "none" };
   }
 
+  // ---- 安太歲：某一年的干支、值太歲（本命年）與沖太歲生肖，和各生肖的出生年（列 1～100 歲）----
+  // 太歲年從立春／農曆新年算起；生日在國曆 1、2 月的人生肖要看農曆，所以只列年份當參考
+  const STEM = "甲乙丙丁戊己庚辛壬癸", BRANCH = "子丑寅卯辰巳午未申酉戌亥", ZODIAC = "鼠牛虎兔龍蛇馬羊猴雞狗豬";
+  function taisui(year) {
+    const b = ((year - 4) % 12 + 12) % 12, c = (b + 6) % 12;
+    const born = k => { const out = []; for (let y = year; y > year - 100; y--) if (((y - 4) % 12 + 12) % 12 === k) out.push(y); return out; };
+    return { year, gz: STEM[((year - 4) % 10 + 10) % 10] + BRANCH[b], animal: ZODIAC[b], chong: ZODIAC[c], zhiYears: born(b), chongYears: born(c) };
+  }
+  // 現在該提醒哪一年的太歲：國曆 12 月起看明年；1～2 月農曆過年前也是看「即將到來」的那一年（＝今年國曆年）
+  // 回傳 { year, season }，season=true 代表正值安太歲旺季（12 月到元宵）
+  function taisuiYear(d) {
+    d = d || now();
+    const [y, m] = ymd(d), lp = lunarParts(d);
+    if (m === 12) return { year: y + 1, season: true };
+    if (m <= 2) return { year: y, season: lp.m === 12 || lp.m === 11 || (lp.m === 1 && !lp.leap && lp.day <= 15) };
+    return { year: y, season: false };
+  }
+
   // ---- 行事曆檔（.ics）：手機行事曆會自己提醒，網頁關掉也有效 ----
   // items: [{uid, start: Date, end?: Date, allDay?: bool, title, desc?, location?, url?, alarms?: [提前分鐘數]}]
   function ics(items, calName) {
@@ -533,7 +551,7 @@
     document.body.prepend(b);
   });
 
-  window.T = { passTimeAt, catchPoint, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
+  window.T = { passTimeAt, catchPoint, taisui, taisuiYear, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
     routeLegs, routeLine, pathM, pointAlong, palanquinAt,
     baseUrl, eventUrl, shareUrl, seo, annSrc, lineShareUrl, navUrl, esc, initFontToggle, showLoadError, params };
 })();
