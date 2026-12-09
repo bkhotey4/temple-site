@@ -67,6 +67,7 @@
         <li>按「＋ 新增一站」，再到地圖上點那一站的位置</li>
         <li>按「👀 預覽活動頁」看信眾看到的樣子，沒問題就下載資料檔交給我們</li>
       </ol></section>
+    <section class="card" id="sec-load"></section>
     <section class="card" id="sec-temple"></section>
     <section class="card" id="sec-event"></section>
     <section class="card" id="sec-stops"></section>
@@ -344,6 +345,90 @@
     T.download("﻿" + csv, "公告試算表範本.csv", "text/csv");
   }
 
+  // ---------- 📂 從舊活動開始（去年的資料改一改就好） ----------
+  const shiftLocal = (v, days) => (v ? new Date(Date.parse(String(v).slice(0, 16) + ":00Z") + days * 864e5).toISOString().slice(0, 16) : v);
+  // 明年同一個農曆日期，差幾天（找不到回傳 null）；農曆三十明年沒有就用廿九
+  function lunarShiftDays(startLocal) {
+    if (!startLocal) return null;
+    const base = new Date(iso(startLocal)), lp = T.lunarParts(base);
+    for (const want of lp.day === 30 ? [30, 29] : [lp.day]) {
+      for (let d = 330; d <= 400; d++) {
+        const p = T.lunarParts(new Date(base.getTime() + d * 864e5));
+        if (p.m === lp.m && !p.leap && p.day === want) return d;
+      }
+    }
+    return null;
+  }
+  function fromEvent(ev, days) {
+    days = days || 0;
+    const t = ev.temple || {}, sh = v => shiftLocal(local(v), days);
+    const o = blank();
+    Object.assign(o, {
+      title: ev.title || "", type: TYPES.includes(ev.type) ? ev.type : "其他", region: ev.region || "",
+      start: sh(ev.start), end: sh(ev.end), summary: ev.summary || "", color: (ev.theme && ev.theme.color) || "#b3261e",
+      temple: { name: t.name || "", god: t.god || "", address: t.address || "", phone: t.phone || "", facebook: t.facebook || "",
+        lat: t.lat ?? null, lng: t.lng ?? null, registryId: t.registryId ? String(t.registryId) : "" },
+      stops: (ev.stops || []).map(x => ({ name: x.name || "", eta: sh(x.eta), type: STOP[x.type] ? x.type : "stop", note: x.note || "", intro: x.intro || "",
+        join: !!x.join, joinNote: x.joinNote || "", lat: x.lat ?? null, lng: x.lng ?? null })),
+      pois: (ev.pois || []).map(x => ({ type: POI[x.type] ? x.type : "food", name: x.name || "", note: x.note || "", lat: x.lat ?? null, lng: x.lng ?? null })),
+      traffic: (ev.traffic || []).map(x => ({ road: x.road || "", time: x.time || "", detour: x.detour || "",
+        source: (x.source && x.source.url) || "", sourceTitle: (x.source && x.source.title) || "" })),
+      sources: (ev.sources || []).map(x => ({ kind: SRC[x.kind] ? x.kind : "other", name: x.name || "", url: x.url || "" })),
+      firstNote: "", liveCsv: days ? "" : (ev.liveCsv || ""), legCache: {}
+    });
+    // 沿道路的路線直接沿用（站點位置沒變就不用重算）
+    const st = o.stops.filter(x => x.lat != null && x.lng != null);
+    (ev.legs || []).forEach((L, i) => {
+      if (!st[i + 1] || !Array.isArray(L) || L.length < 2) return;
+      o.legCache[legKey([st[i].lng, st[i].lat], [st[i + 1].lng, st[i + 1].lat])] = L;
+    });
+    if (days) {   // 改到明年：標題裡的年份也一起 +1
+      const y = Number(String(ev.start || "").slice(0, 4)), y2 = Number((o.start || "").slice(0, 4));
+      if (y && y2 > y) o.title = o.title.replace(new RegExp(String(y), "g"), String(y2));
+    }
+    return o;
+  }
+  let LOADED = [];
+  function renderLoad() {
+    const el = document.getElementById("sec-load");
+    el.innerHTML = `<details${S.stops.length ? "" : " open"}><summary><b>📂 從舊活動開始（去年辦過就不用重填）</b></summary>
+      <p class="muted">選一個已經上線的活動，或讀入之前下載的資料檔。路線、停駕點、設施都會帶進來，再改一改就好。</p>
+      <label class="field">已上線的活動 <select class="in-x" id="ld-pick"><option value="">— 選一個 —</option>${LOADED.map((e, i) => `<option value="${i}">${T.esc(e.title)}（${T.esc(String(e.start || "").slice(0, 10))}）</option>`).join("")}</select></label>
+      <label class="field">或讀入資料檔（.json） <input type="file" id="ld-file" accept=".json,application/json"></label>
+      <div id="ld-act"></div></details>`;
+    let chosen = null;
+    const act = () => {
+      const box = el.querySelector("#ld-act");
+      if (!chosen) { box.innerHTML = ""; return; }
+      const d = lunarShiftDays(local(chosen.start));
+      const to = d ? shiftLocal(local(chosen.start), d) : "";
+      box.innerHTML = `<p>讀到：<b>${T.esc(chosen.title || "（沒有標題）")}</b>，${(chosen.stops || []).length} 站。${S.stops.length ? `<br><span class="warn-text">會蓋掉你現在填到一半的內容。</span>` : ""}</p>
+        <div class="btn-row">
+          ${d ? `<button class="btn" id="ld-next">📅 改到明年同一個農曆日（${T.esc(to.slice(0, 10))}）</button>` : ""}
+          <button class="btn ghost" id="ld-same">照原本日期帶入</button></div>
+        ${d ? `<p class="muted" style="font-size:.85rem">改到明年會把所有時間往後挪 ${d} 天（時刻不變），公告試算表網址會清空（每年請開新的一份）。交通管制是舊的，記得換成今年的公告。</p>` : ""}`;
+      const go = days => {
+        S = fromEvent(chosen, days); pick = null; setPick(null); renderAll(); save();
+        T.toast(days ? "已帶入並改到明年，請逐站確認時間" : "已帶入");
+        document.getElementById("sec-temple").scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+      if (d) box.querySelector("#ld-next").onclick = () => go(d);
+      box.querySelector("#ld-same").onclick = () => go(0);
+    };
+    el.querySelector("#ld-pick").onchange = e => { chosen = e.target.value === "" ? null : LOADED[Number(e.target.value)]; act(); };
+    el.querySelector("#ld-file").onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        let j = JSON.parse(await f.text());
+        if (Array.isArray(j.events)) j = j.events[0];
+        if (!j || !Array.isArray(j.stops)) throw new Error("no stops");
+        chosen = j; act();
+      } catch (err) { chosen = null; act(); T.toast("看不懂這個檔案，請選「下載資料檔」存下來的 .json"); }
+    };
+  }
+  window.__builderShift = { lunarShiftDays, shiftLocal };
+  fetch("data/events.json").then(r => r.json()).then(D => { LOADED = (D.events || []).filter(e => Array.isArray(e.stops) && e.stops.length); renderLoad(); }).catch(() => {});
+
   // ---------- 事件 ----------
   app.addEventListener("input", e => {
     const el = e.target.closest(".in[data-k]"); if (!el) return;
@@ -495,6 +580,6 @@
     });
   }
 
-  function renderAll() { renderTemple(); renderEvent(); renderStops(); renderPois(); renderTraffic(); renderSources(); renderCheck(); drawMap(); }
+  function renderAll() { renderLoad(); renderTemple(); renderEvent(); renderStops(); renderPois(); renderTraffic(); renderSources(); renderCheck(); drawMap(); }
   renderAll();
 })();

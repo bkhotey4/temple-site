@@ -421,3 +421,4 @@ details.along[open] > summary::after { content: " ▴"; }
 
 .timeline li.day-head { border-left-color: transparent; padding: 14px 0 6px; margin-left: 0; font-size: 1.05rem; color: var(--brand); border-bottom: 2px solid var(--line); margin-bottom: 8px; }
 .timeline li.day-head::before { display: none; }
+.catch-box { border-top: 1px dashed #e2c9a8; margin-top: 12px; padding-top: 10px; }

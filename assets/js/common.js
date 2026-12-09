@@ -395,12 +395,13 @@
 
   // 反過來算：神轎大約幾點經過某個地點（沿道路路線找最近的點，時間算法和 palanquinAt 一致）
   // 回傳 { time, d（離路線公尺）, i（第幾段）, f（該段比例）, q（路線上最近點） }
-  function passTimeAt(stops, legs, lngLat) {
+  function passTimeAt(stops, legs, lngLat, onlyLeg) {   // onlyLeg：只找第幾段（繞一圈回原點的路線，同一地點會經過兩次）
     if (!stops || stops.length < 2 || !lngLat) return null;
     const at = s => (s.adj || new Date(s.eta)).getTime();
     const k = Math.cos(lngLat[1] * Math.PI / 180);
     let best = null;
     for (let i = 0; i < stops.length - 1; i++) {
+      if (onlyLeg != null && onlyLeg >= 0 && onlyLeg < stops.length - 1 && i !== onlyLeg) continue;
       const a = stops[i], b = stops[i + 1];
       const leg = (legs && legs[i]) || [[a.lng, a.lat], [b.lng, b.lat]];
       const total = pathM(leg) || 1;
@@ -421,6 +422,49 @@
     if (tb - ta > 6 * 36e5 && shortDate(new Date(ta)) !== shortDate(new Date(tb))) return Object.assign(best, { time: new Date(ta) });
     const dwell = Math.min(20 * 60000, (tb - ta) * 0.3);
     return Object.assign(best, { time: new Date(best.f <= 0 ? ta : ta + dwell + best.f * (tb - ta - dwell)) });
+  }
+
+  // 「我現在出發去接駕」：沿路線每 40 公尺取一點，算神轎離開那點的時間，
+  // 找「走路趕得上（含緩衝）、而且最早遇到神轎」的點。here=[lng,lat]；speed 公尺／分（預設 70）、detour 繞路係數（直線 ×1.3）、buffer 提早幾分鐘到
+  // 回傳 { ok, lngLat, time, walkMin, dist, i, spare, near? } 或 { ok:false, reason:"done"|"none" }
+  function catchPoint(stops, legs, here, time, opt) {
+    if (!stops || stops.length < 2 || !here) return null;
+    opt = opt || {};
+    const v = opt.speed || 70, k = opt.detour || 1.3, buf = (opt.buffer == null ? 5 : opt.buffer) * 60000;
+    const at = s => (s.adj || new Date(s.eta)).getTime();
+    const t0 = (time ? new Date(time) : now()).getTime();
+    const last = stops[stops.length - 1];
+    if (t0 > at(last)) return { ok: false, reason: "done" };
+    const ll = s => [s.lng, s.lat];
+    let best = null, near = null;
+    const consider = (p, tp, i) => {
+      if (tp <= t0) return;
+      const dist = distM(here, p) * k, walk = dist / v * 60000;
+      if (t0 + walk + buf > tp) return;
+      const o = () => ({ ok: true, lngLat: p, time: new Date(tp), walkMin: Math.max(1, Math.round(walk / 60000)), dist, i, spare: Math.round((tp - t0 - walk) / 60000) });
+      if (!best || tp < best.time.getTime() - 1000 || (Math.abs(tp - best.time.getTime()) <= 1000 && dist < best.dist)) best = o();
+      if (!near || dist < near.dist - 1) near = o();
+    };
+    for (let i = 0; i < stops.length - 1; i++) {
+      const a = stops[i], b = stops[i + 1], ta = at(a), tb = at(b);
+      if (tb - ta > 6 * 36e5 && shortDate(new Date(ta)) !== shortDate(new Date(tb))) { consider(ll(a), tb, i); continue; }  // 過夜駐駕：停到隔天出發
+      const dwell = Math.min(20 * 60000, (tb - ta) * 0.3);
+      const leg = (legs && legs[i]) || [ll(a), ll(b)];
+      const total = pathM(leg) || 1;
+      let acc = 0;
+      consider(leg[0], ta + dwell, i);   // 在這站停留到出發為止
+      for (let j = 0; j < leg.length - 1; j++) {
+        const p = leg[j], q = leg[j + 1], seg = distM(p, q), n = Math.max(1, Math.ceil(seg / 40));
+        for (let s = 1; s <= n; s++) {
+          const r = s / n, pt = [p[0] + (q[0] - p[0]) * r, p[1] + (q[1] - p[1]) * r];
+          consider(pt, ta + dwell + ((acc + seg * r) / total) * (tb - ta - dwell), i);
+        }
+        acc += seg;
+      }
+    }
+    consider(ll(last), at(last) + 30 * 60000, stops.length - 2);   // 回駕後還會在廟裡一陣子
+    if (best && near && near.dist < best.dist * 0.7) best.near = near;   // 另一個選擇：走比較少路、但要等比較久
+    return best || { ok: false, reason: "none" };
   }
 
   // ---- 行事曆檔（.ics）：手機行事曆會自己提醒，網頁關掉也有效 ----
@@ -489,7 +533,7 @@
     document.body.prepend(b);
   });
 
-  window.T = { passTimeAt, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
+  window.T = { passTimeAt, catchPoint, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
     routeLegs, routeLine, pathM, pointAlong, palanquinAt,
     baseUrl, eventUrl, shareUrl, seo, annSrc, lineShareUrl, navUrl, esc, initFontToggle, showLoadError, params };
 })();
