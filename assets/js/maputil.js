@@ -7,6 +7,27 @@
   // 螢幕夠寬就連金門馬祖一起看；手機直式畫面太窄，金馬另外用「離島」按鈕
   const twBounds = () => (window.innerWidth >= 700 ? TW_ALL : TW_BOUNDS);
 
+  // 地圖程式庫很大（約 800 KB），只有真的要看地圖時才載入
+  let libP = null;
+  function loadLib() {
+    if (window.maplibregl) return Promise.resolve();
+    return libP || (libP = new Promise((ok, no) => {
+      if (!document.querySelector('link[href*="maplibre-gl.css"]')) {
+        const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "assets/vendor/maplibre-gl.css"; document.head.append(l);
+      }
+      const sc = document.createElement("script"); sc.src = "assets/vendor/maplibre-gl.js";
+      sc.onload = () => ok(); sc.onerror = () => { libP = null; no(new Error("maplibre")); }; document.head.append(sc);
+    }));
+  }
+  // 元素快捲到畫面裡（預設前 200px）才 resolve
+  function whenVisible(el, margin) {
+    return new Promise(r => {
+      if (!el || !("IntersectionObserver" in window)) return r();
+      const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); r(); } }, { rootMargin: margin || "200px" });
+      io.observe(el);
+    });
+  }
+
   function createMap(container, opts) {
     opts = opts || {};
     const map = new maplibregl.Map({
@@ -79,5 +100,5 @@
     map.fitBounds(b, Object.assign({ padding: 60, maxZoom: 15.5, pitch: 50, bearing: -15, duration: 0 }, opts));
   }
 
-  window.MapUtil = { createMap, topView, tiltView, taiwanView, islandsView, fitPoints, onStyle, TAIWAN, TW_BOUNDS, TW_ALL, twBounds };
+  window.MapUtil = { loadLib, whenVisible, createMap, topView, tiltView, taiwanView, islandsView, fitPoints, onStyle, TAIWAN, TW_BOUNDS, TW_ALL, twBounds };
 })();

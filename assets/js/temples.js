@@ -148,6 +148,7 @@
     const nOsm = hit.filter(r => r.osm).length;
     $("t-summary").textContent = `找到 ${hit.length.toLocaleString()} 間` + (nOsm ? `（名冊 ${(hit.length - nOsm).toLocaleString()}、社群資料 ${nOsm.toLocaleString()}）` : "") + (noXY ? `（其中 ${noXY} 間政府資料沒有座標，地圖上看不到）` : "") + (hit.length > 50 ? "，下方列出前 50 間" : "");
     renderList(hit.slice(0, 50));
+    if (!hit.length && filtered) suggest(q, c, g, showOsm);
     if (!filtered && run.wasFiltered) MapUtil.taiwanView(map);
     run.wasFiltered = filtered;
     if (filtered && hit.length && hit.length < 3000) {
@@ -155,6 +156,32 @@
       if (pts.length) MapUtil.fitPoints(map, pts, { maxZoom: 15, duration: 1000, pitch: 40 });
     }
   };
+  // 找不到時給幾個方向：拿掉篩選、打開社群資料、名字很像的廟、Google 地圖
+  function suggest(q, c, g, showOsm) {
+    const hay = r => r[F.name] + " " + where(r) + " " + (r[F.god] || "") + " " + (r.g || "");
+    const count = (useOsm, cc, gg) => rows.filter(r => (useOsm || !r.osm) && (!cc || r[F.county] === cc) && (!gg || r.g === gg) && (!q || T.matchQ(hay(r), r[F.god], q))).length;
+    const tips = [];
+    if (c && count(showOsm, "", g)) tips.push(`<button class="chip" data-sg="county">拿掉「${T.esc(c)}」（${count(showOsm, "", g)} 間）</button>`);
+    if (g && count(showOsm, c, "")) tips.push(`<button class="chip" data-sg="god">拿掉神明篩選（${count(showOsm, c, "")} 間）</button>`);
+    if (!showOsm && count(true, c, g)) tips.push(`<button class="chip" data-sg="osm">也找社群資料（${count(true, c, g)} 間）</button>`);
+    let near = [];
+    if (q) {   // 名字很像：q 的字有一半以上出現在廟名裡
+      const qs = [...new Set(q.replace(/\s+/g, ""))];
+      near = rows.filter(r => (showOsm || !r.osm)).map(r => { const n = r[F.name] || ""; return [r, qs.filter(ch => n.includes(ch)).length / qs.length]; })
+        .filter(([, sc]) => sc >= 0.6).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([r]) => r);
+    }
+    const gm = q ? `<a class="chip" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}" target="_blank" rel="noopener">到 Google 地圖找「${T.esc(q)}」</a>` : "";
+    $("t-list").innerHTML = `<li class="sg"><b>找不到符合的廟</b>${tips.length ? `<div class="chips">${tips.join("")}</div>` : ""}
+      ${near.length ? `<p class="muted" style="margin:8px 0 4px">名字很像的：</p>${near.map(r => `<a class="chip" href="temple.html?id=${encodeURIComponent(r[F.id])}">${T.esc(r[F.name])}<small class="muted">　${T.esc(r[F.county] || "")}${T.esc(r[F.district] || "")}</small></a>`).join(" ")}` : ""}
+      ${gm ? `<p style="margin:8px 0 0">${gm}</p>` : ""}
+      <p class="muted" style="font-size:.85rem;margin-top:8px">試試只打廟名的一兩個字，或神明的俗稱（媽祖、關公、土地公）。</p></li>`;
+    $("t-list").querySelectorAll("[data-sg]").forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      const k = b.dataset.sg;
+      if (k === "county") $("t-county").value = ""; else if (k === "god") $("t-god").value = ""; else { $("show-osm").checked = true; $("show-osm").dispatchEvent(new Event("change")); return; }
+      run();
+    });
+  }
   ["tq", "t-county", "t-god"].forEach(id => $(id).addEventListener(id === "tq" ? "input" : "change", () => { clearTimeout(timer); timer = setTimeout(run, 250); }));
   $("t-list").addEventListener("click", e => {
     if (e.target.closest("a")) return;
