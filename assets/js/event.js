@@ -173,7 +173,8 @@
   document.getElementById("footer").innerHTML = `
     <p>${T.esc(ev.credit || "")}</p>
     <p>資料更新：${T.solarText(new Date(data.updatedAt))}。${T.esc(data.refreshNote || "")}</p>
-    <p>本頁不收集任何個人資料，不代收任何款項。</p>`;
+    <p>本頁不收集任何個人資料，不代收任何款項。</p>
+    ${T.translateLinks(url)}`;
 
   // ---- QR ----
   if (window.qrcode) {

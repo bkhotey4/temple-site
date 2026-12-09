@@ -217,6 +217,12 @@
     if (CFG.publicBaseUrl) return CFG.publicBaseUrl.replace(/\/$/, "") + "/";
     return location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
   }
+  // 外國遊客：用 Google 翻譯打開這一頁（只有公開網址才能翻；本機預覽時不顯示）
+  function translateLinks(url) {
+    if (!/^https:\/\//.test(url || "") || params.get("draft")) return "";
+    const g = tl => `https://translate.google.com/translate?sl=zh-TW&tl=${tl}&u=${encodeURIComponent(url)}`;
+    return `<p class="translate-links">🌐 <a href="${g("en")}" target="_blank" rel="noopener" lang="en">English</a>・<a href="${g("ja")}" target="_blank" rel="noopener" lang="ja">日本語</a>・<a href="${g("ko")}" target="_blank" rel="noopener" lang="ko">한국어</a><span class="muted">（Google 翻譯）</span></p>`;
+  }
   function eventUrl(ev) { return baseUrl() + "event.html?id=" + encodeURIComponent(ev.id); }
   // 分享用網址：上線後走 s/活動id.html（LINE/FB 預覽卡會顯示活動名稱和圖片），本機則直接用活動頁
   function shareUrl(ev, page) {
@@ -569,7 +575,7 @@
     document.body.prepend(b);
   });
 
-  window.T = { templeInfo, templeShardNo, passTimeAt, catchPoint, taisui, taisuiYear, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
+  window.T = { translateLinks, templeInfo, templeShardNo, passTimeAt, catchPoint, taisui, taisuiYear, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
     routeLegs, routeLine, pathM, pointAlong, palanquinAt,
     baseUrl, eventUrl, shareUrl, seo, annSrc, lineShareUrl, navUrl, esc, initFontToggle, showLoadError, params };
 })();
