@@ -1,9 +1,10 @@
 {
- "updatedAt": "2026-12-09T20:49:48+08:00",
+ "updatedAt": "2026-12-10T00:37:37+08:00",
  "lunar": [
   "lunar-1-15",
   "lunar-2-16"
  ],
+ "govFest": 12,
  "all": 0,
  "events": [],
  "counties": {}

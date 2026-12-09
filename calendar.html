@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261211g">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261211i">
 </head>
 <body>
   <header class="topbar">
@@ -24,10 +24,10 @@
   </header>
   <main class="wrap" id="app"><div class="card">載入中…</div></main>
   <footer><p>神明生日日期採台灣民間常見說法，各廟可能不同，請以各廟公告為準。農曆由瀏覽器自動換算。</p></footer>
-  <script src="assets/js/config.js?v=20261211g"></script>
-  <script src="assets/js/common.js?v=20261211g"></script>
-  <script src="assets/js/festivals.js?v=20261211g"></script>
-  <script src="assets/js/official-fest.js?v=20261211g"></script>
+  <script src="assets/js/config.js?v=20261211i"></script>
+  <script src="assets/js/common.js?v=20261211i"></script>
+  <script src="assets/js/festivals.js?v=20261211i"></script>
+  <script src="assets/js/official-fest.js?v=20261211i"></script>
   <script>
   (async function () {
     T.initFontToggle();
@@ -151,7 +151,7 @@
               <button class="link-btn" data-one="${list.indexOf(f)}">📅 提醒我</button>
             </div></li>`).join("")}</ul>
         </section>`).join("");
-      if (window.OfficialFest) OfficialFest.render(document.getElementById("gov-fest")).then(() => { if (location.hash === "#gov-fest") document.getElementById("gov-fest").scrollIntoView(); });
+      if (window.OfficialFest) OfficialFest.render(document.getElementById("gov-fest"), { subscribe: true }).then(() => { if (location.hash === "#gov-fest") document.getElementById("gov-fest").scrollIntoView(); });
       app.querySelectorAll("[data-g]").forEach(b => b.onclick = () => {
         const g = b.dataset.g; subs.has(g) ? subs.delete(g) : subs.add(g);
         localStorage.setItem(SKEY, JSON.stringify([...subs])); render();

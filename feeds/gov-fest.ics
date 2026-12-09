@@ -1,0 +1,352 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//temple-site//feeds//TW
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:全台民俗慶典（觀光署公告・廟會通）
+X-WR-TIMEZONE:Asia/Taipei
+REFRESH-INTERVAL;VALUE=DURATION:P1D
+X-PUBLISHED-TTL:P1D
+BEGIN:VEVENT
+UID:gov-fest-Event_376420000A_000346@temple-site
+DTSTAMP:20261209T163737Z
+DTSTART;VALUE=DATE:20260919
+DTEND;VALUE=DATE:20261224
+SUMMARY:🎉 二結王公文化祭｜二結王公廟240週年系列活動
+DESCRIPTION:二結王公廟走過240年香火歲月，古公三王信仰長
+ 久守護地方，也承載著一代又一代居民與信徒的記憶。
+ 今年特別規劃三大慶典系列活動，結合祈安遶境、祈福
+ 法會、公益市集、平安福宴、王公論壇、音樂演出與煙
+ 火秀等，邀請全國信眾與鄉親朋友，共同迎接這場重要
+ 的文化盛會！\n資料來源：交通部觀光署（日期以主辦單
+ 位公告為準）
+LOCATION:宜蘭縣五結鄉宜蘭境內
+TRANSP:TRANSPARENT
+GEO:24.70913;121.76862
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:二結王公文化祭｜二結王公廟240週年系列活動
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:二結王公文化祭｜二結王公廟240週年系列活動
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gov-fest-Event_376420000A_000365@temple-site
+DTSTAMP:20261209T163737Z
+DTSTART;VALUE=DATE:20261118
+DTEND;VALUE=DATE:20261219
+SUMMARY:🎉 感恩十載謝平安系列活動｜文化展示Ｘ平安遶
+ 境Ｘ民俗體驗
+DESCRIPTION:「這一年，你最想感謝誰？」\n資料來源：交通
+ 部觀光署（日期以主辦單位公告為準）
+LOCATION:宜蘭縣五結鄉宜蘭傳藝園區（廣孝堂、文昌祠、廟
+ 埕廣場、逗陣廣場）
+TRANSP:TRANSPARENT
+GEO:24.68559;121.82405
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:感恩十載謝平安系列活動｜文化展示Ｘ平安遶境
+ Ｘ民俗體驗
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:感恩十載謝平安系列活動｜文化展示Ｘ平安遶境
+ Ｘ民俗體驗
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gov-fest-Event_A15010000H_081961@temple-site
+DTSTAMP:20261209T163737Z
+DTSTART;VALUE=DATE:20270219
+DTEND;VALUE=DATE:20270221
+SUMMARY:🎉 2027 台灣慶元宵-鹽水蜂炮
+DESCRIPTION:鹽水蜂炮，是元宵節轟動全台的重要觀光民俗活
+ 動，每年吸引觀光客人數數以萬計，和「平溪天燈」有
+ 「北天燈，南蜂炮」之美稱，為臺灣重要民俗活動，發
+ 展至今已將近150年，舉辦目的從驅逐瘟疫演變至節日慶
+ 祝，成為亞洲十大慶典、全球三大嘉年華之一。\nhttps://w
+ ww.twtainan.net/yanshuifireworks\n資料來源：交通部觀光署（日
+ 期以主辦單位公告為準）
+LOCATION:臺南市鹽水區鹽水武廟
+TRANSP:TRANSPARENT
+GEO:23.32384;120.2658
+URL:https://www.twtainan.net/yanshuifireworks
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027 台灣慶元宵-鹽水蜂炮
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027 台灣慶元宵-鹽水蜂炮
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gov-fest-Event_A15010000H_082077@temple-site
+DTSTAMP:20261209T163737Z
+DTSTART;VALUE=DATE:20270220
+DTEND;VALUE=DATE:20270517
+SUMMARY:🎉 2027臺中媽祖國際觀光文化節
+DESCRIPTION:臺中媽祖信仰獨具特色，大甲媽祖繞境全長340多
+ 公里，信徒們全程徒步隨行，結合臺中市轄內12間百年宮
+ 廟，在傳統宗教儀式的基礎上，整合不同地區媽祖信仰
+ 文化活動，希望將媽祖文化推展至國際舞臺，吸引世界
+ 各地的文化朝聖者來臺中體驗民俗信仰之美。\nhttps://www.
+ culture.taichung.gov.tw/3206093/post\n資料來源：交通部觀光署（
+ 日期以主辦單位公告為準）
+LOCATION:臺中市大甲區12間百年宮廟
+TRANSP:TRANSPARENT
+GEO:24.25669;120.5302
+URL:https://www.culture.taichung.gov.tw/3206093/post
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027臺中媽祖國際觀光文化節
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027臺中媽祖國際觀光文化節
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gov-fest-Event_A15010000H_082080@temple-site
+DTSTAMP:20261209T163737Z
+DTSTART;VALUE=DATE:20270227
+DTEND;VALUE=DATE:20270319
+SUMMARY:🎉 2027馬祖擺暝文化祭
+DESCRIPTION:擺暝文化為馬祖最具代表性的文化活動，極具獨
+ 特性，於2019年通過登錄文化部國家重要民俗之一。「擺
+ 暝（音ㄅㄟˇ ㄇㄢˋ）」是福州話，為「排夜」的意思，
+ 簡單來說就是在夜晚的時候排放供品祭神酬神，在每年
+ 的元宵節前後舉行，夜間各廟宇的神還會出宮繞境，以
+ 祈求全境平安。此習俗最早源自於福州長樂、連江一帶
+ ，流傳至馬祖成為一年當中最重\nhttps://www.facebook.com/cultu
+ rematsu\n資料來源：交通部觀光署（日期以主辦單位公告
+ 為準）
+LOCATION:連江縣北竿鄉芹壁境鐵甲元帥廟
+TRANSP:TRANSPARENT
+GEO:26.22385;119.9841
+URL:https://www.facebook.com/culturematsu
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027馬祖擺暝文化祭
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027馬祖擺暝文化祭
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gov-fest-Event_A15010000H_082084@temple-site
+DTSTAMP:20261209T163737Z
+DTSTART;VALUE=DATE:20270321
+DTEND;VALUE=DATE:20270406
+SUMMARY:🎉 2027高雄內門宋江陣
+DESCRIPTION:高雄內門宋江陣自西元2001年起開始舉辦，由高
+ 雄市政府及內門三大廟宇共同辦理，結合民俗藝陣、地
+ 方節慶、觀光旅遊、產業經濟等元素，將原屬地方廟會
+ 活動擴大為融合表演藝術、宗教信仰與在地文化底蘊的
+ 在地嘉年華，係內門、旗山區一年一度宗教暨文化慶典
+ 盛事。\nhttps://www.facebook.com/kaohsiungwhoha/?locale=zh_TW\n資料
+ 來源：交通部觀光署（日期以主辦單位公告為準）
+LOCATION:高雄市內門區內門順賢宮
+TRANSP:TRANSPARENT
+GEO:22.91258;120.4708
+URL:https://www.facebook.com/kaohsiungwhoha/?locale=zh_TW
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027高雄內門宋江陣
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027高雄內門宋江陣
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gov-fest-Event_A15010000H_082088@temple-site
+DTSTAMP:20261209T163737Z
+DTSTART;VALUE=DATE:20270409
+DTEND;VALUE=DATE:20270502
+SUMMARY:🎉 2027苗栗通霄白沙屯拱天宮媽祖民俗文化系列活
+ 動
+DESCRIPTION:苗栗縣通霄鎮拱天宮「白沙屯媽祖進香」活動為
+ 苗栗縣一年一度民俗盛事，具有百年以上歷史，不僅歷
+ 史悠久、規模盛大，每年均有來自全國各地居民熱情參
+ 與徒步到北港朝天宮進香，全程近400公里，縱跨中部4縣
+ 市。因其深具傳統性及特殊性，民國99年（西元2010年）
+ 獲文化部指定為國家重要民俗祭儀，也在民國102年（西
+ 元2013年）被選為\nhttps://www.facebook.com/bstmz/?locale=zh_TW\n資
+ 料來源：交通部觀光署（日期以主辦單位公告為準）
+LOCATION:苗栗縣通霄鎮白東里8號
+TRANSP:TRANSPARENT
+GEO:24.57137;120.7093
+URL:https://www.facebook.com/bstmz/?locale=zh_TW
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027苗栗通霄白沙屯拱天宮媽祖民俗文化系列活
+ 動
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027苗栗通霄白沙屯拱天宮媽祖民俗文化系列活
+ 動
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gov-fest-Event_A15010000H_081968@temple-site
+DTSTAMP:20261209T163737Z
+DTSTART;VALUE=DATE:20270607
+DTEND;VALUE=DATE:20270622
+SUMMARY:🎉 2027 鹿港慶端陽系列活動
+DESCRIPTION:緣起於民國67年鹿港民俗才藝活動，以行銷鹿港
+ 古蹟、人文、工藝、文化、美食在地特色為活動主軸。
+ 活動內容包含「迎龍王」儀式、中部縣市首長邀請賽、
+ 國際龍舟錦標賽、童玩技藝、魯班公宴等，促進城市互
+ 動與國際交流，展現鹿港鼎盛的文化風格；為讓更多人
+ 留宿鹿港，特別打造鹿港慶端陽光影藝術，以結合現代
+ 燈光科技，投影在公會堂歷史古蹟建築上\nhttps://lukang-dra
+ gonboat.net/\n資料來源：交通部觀光署（日期以主辦單位公
+ 告為準）
+LOCATION:彰化縣鹿港鎮福鹿溪龍舟會場
+TRANSP:TRANSPARENT
+GEO:24.04838;120.4293
+URL:https://lukang-dragonboat.net/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027 鹿港慶端陽系列活動
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027 鹿港慶端陽系列活動
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gov-fest-Event_A15010000H_082101@temple-site
+DTSTAMP:20261209T163737Z
+DTSTART;VALUE=DATE:20270725
+DTEND;VALUE=DATE:20270828
+SUMMARY:🎉 2027竹塹中元城隍祭
+DESCRIPTION:竹塹中元城隍祭自清乾隆十三年(1748年）新竹都
+ 城隍廟創建以來傳承至今，為全臺三大中元祭典之一。
+ 活動以「城隍出巡」為核心，展現五大科儀——陰陽司
+ 公出神龕、開福門、夯枷解厄、查夜暗訪、遶境賑孤，
+ 莊嚴且具深厚文化底蘊。自 2024 年起更首創「城隍嘉年
+ 華」，結合藝文演出、闖關互動與創意競賽，融合傳統
+ 與創新，成為新竹最具代表\n資料來源：交通部觀光署（
+ 日期以主辦單位公告為準）
+LOCATION:新竹市北區中山路75號
+TRANSP:TRANSPARENT
+GEO:24.80467;120.9662
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027竹塹中元城隍祭
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027竹塹中元城隍祭
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gov-fest-Event_A15010000H_081975@temple-site
+DTSTAMP:20261209T163737Z
+DTSTART;VALUE=DATE:20270812
+DTEND;VALUE=DATE:20270912
+SUMMARY:🎉 2027 鷄籠中元祭
+DESCRIPTION:雞籠中元祭起源於西元1855年，為臺灣規模最大
+ 的中元祭典，不僅是臺灣歷史最悠久的民俗祭典之一，
+ 也是第一個被指定為「重要民俗」類國家文化資產的節
+ 慶，辦理時間長達1個月。雞籠中元祭起源於西元1855年，
+ 從過往地方歷史事件發展至今，為臺灣規模最大的中元
+ 祭典，不僅是臺灣歷史最悠久的民俗祭典之一，也是第
+ 一個被指定為「重要民俗」類\nhttps://klctb.klcg.gov.tw/News_Co
+ ntent.aspx?n=7638&s=16995\n資料來源：交通部觀光署（日期以
+ 主辦單位公告為準）
+LOCATION:基隆市安樂區老大公廟
+TRANSP:TRANSPARENT
+GEO:25.12907;121.7331
+URL:https://klctb.klcg.gov.tw/News_Content.aspx?n=7638&s=16995
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027 鷄籠中元祭
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027 鷄籠中元祭
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gov-fest-Event_A15010000H_082119@temple-site
+DTSTAMP:20261209T163737Z
+DTSTART;VALUE=DATE:20271007
+DTEND;VALUE=DATE:20271012
+SUMMARY:🎉 2027高雄左營萬年季
+DESCRIPTION:每年10月中旬在左營蓮池潭登場的萬年季活動，
+ 自民國90年（西元2001年）舉辦迄今，運用左營獨有天然
+ 景觀（蓮池潭及周邊林立的寺廟）、結合特殊民情風俗
+ （攻炮城、迓火獅）等在地因素規劃而成，由於活動設
+ 計極具地方特色，每年吸引許多參觀人潮，已發展成為
+ 本市重要民俗文化觀光節慶活動。\nhttps://www.facebook.com/ca
+ bukcg\n資料來源：交通部觀光署（日期以主辦單位公告為
+ 準）
+LOCATION:高雄市左營區左營孔廟
+TRANSP:TRANSPARENT
+GEO:22.68934;120.2987
+URL:https://www.facebook.com/cabukcg
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027高雄左營萬年季
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027高雄左營萬年季
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gov-fest-Event_A15010000H_081994@temple-site
+DTSTAMP:20261209T163737Z
+DTSTART;VALUE=DATE:20271115
+DTEND;VALUE=DATE:20271117
+SUMMARY:🎉 2027高雄戲獅甲
+DESCRIPTION:自2006年起開始舉辦，將原來屬於「地方的」與
+ 「廟會的」舞獅競技、陣頭表演，逐年擴大為融合了具
+ 國際性的高樁舞獅競賽、獨特的地方藝陣表演藝術。\nhtt
+ ps://www.facebook.com/KaohsiungLionDance/?locale=zh_TW\n資料來源：交
+ 通部觀光署（日期以主辦單位公告為準）
+LOCATION:高雄市苓雅區中正一路94巷1號
+TRANSP:TRANSPARENT
+GEO:22.62882;120.335
+URL:https://www.facebook.com/KaohsiungLionDance/?locale=zh_TW
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027高雄戲獅甲
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027高雄戲獅甲
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+END:VCALENDAR

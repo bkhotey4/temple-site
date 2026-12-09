@@ -1,9 +1,11 @@
 /* 離線功能：廟會現場人多常常沒訊號，看過的頁面、時間表、地圖照樣能打開。
-   - 網頁和 data/：先上網抓最新的，抓不到（或 4 秒沒回應）才用手機裡存的
+   - 網頁和 data/：先上網抓最新的，抓不到（或 4 秒沒回應）才用手機裡存的（這份存檔網站改版也不清掉）
    - 其他檔案（程式、圖示）：先用手機裡存的，同時在背景更新（下次打開就是新的）
    - 地圖圖磚：看過的區域存起來，最多約 3000 張 */
-const VER = "20261211g";
+const VER = "20261211i";
 const CORE = "tn-core-" + VER, RUN = "tn-run-" + VER, TILES = "tn-tiles";
+// 看過的網頁和資料（寺廟分檔、活動資料…）另外放一個不跟版本走的快取：網站更新後，看過的廟離線照樣打得開
+const DATA = "tn-data";
 const PRECACHE = ["index.html", "event.html", "calendar.html", "guide.html", "temple.html", "404.html",
   "data/events.json", "data/announcements.json", "data/festivals.json",
   "assets/vendor/maplibre-gl.js", "assets/vendor/maplibre-gl.css", "assets/vendor/qrcode.js",
@@ -14,15 +16,15 @@ self.addEventListener("install", e => {
   e.waitUntil(caches.open(CORE).then(c => Promise.all(PRECACHE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("tn-") && ![CORE, RUN, TILES].includes(k)).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("tn-") && ![CORE, RUN, TILES, DATA].includes(k)).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
 function timeout(ms) { return new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms)); }
 
 async function networkFirst(req, isPage) {
-  const cache = await caches.open(RUN);
-  const net = fetch(req).then(res => { if (res && res.ok) cache.put(req, res.clone()); return res; });
+  const cache = await caches.open(DATA);
+  const net = fetch(req).then(res => { if (res && res.ok) { cache.put(req, res.clone()).then(trimData, () => {}); } return res; });
   try {
     return await Promise.race([net, timeout(4000)]);
   } catch (err) {
@@ -60,6 +62,13 @@ async function staleWhileRevalidate(e, req) {
   if (hit) { e.waitUntil(fresh.catch(() => {})); return hit; }
   try { return await fresh; }
   catch (err) { const loose = await caches.match(req, { ignoreSearch: true }); if (loose) return loose; throw err; }
+}
+// 資料快取最多 400 筆（最舊的先刪）；大檔（全台名冊）不算在內一樣會存
+let trimmingData = false;
+async function trimData() {
+  if (trimmingData) return; trimmingData = true;
+  try { const c = await caches.open(DATA); const keys = await c.keys(); for (let i = 0; i < keys.length - 400; i++) await c.delete(keys[i]); }
+  finally { trimmingData = false; }
 }
 let trimming = false;
 async function trimTiles() {
