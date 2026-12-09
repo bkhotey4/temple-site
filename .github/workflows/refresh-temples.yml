@@ -23,11 +23,13 @@ jobs:
         run: python3 scripts/build-temples.py raw/temple.xml data/temples.json raw/report.txt
       - name: 切成寺廟介紹頁用的小檔
         run: python3 scripts/build-temple-shards.py
+      - name: 縣市寺廟目錄頁
+        run: python3 scripts/build-directory.py
       - name: Commit if changed
         run: |
           if [ -z "$(git status --porcelain data/temples.json data/t data/god-counts.json)" ]; then echo "沒有變更"; exit 0; fi
           git config user.name "data-bot"
           git config user.email "data-bot@users.noreply.github.com"
-          git add data/temples.json data/t data/god-counts.json data/temples-home.json
+          git add data/temples.json data/t data/god-counts.json data/temples-home.json dir sitemap.xml
           git commit -m "chore: 每月更新寺廟名冊"
           git pull --rebase && git push

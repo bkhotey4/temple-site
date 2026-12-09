@@ -28,6 +28,10 @@
   } catch (e) { T.showLoadError(app, e); return; }
   const F = {}; D.fields.forEach((f, i) => (F[f] = i));
   const r = D.rows.find(x => x[F.id] === id);
+  // 縣市寺廟目錄頁（scripts/build-directory.py 產生的 dir/*.html）
+  const DIR = { 臺北市: "taipei", 新北市: "new-taipei", 基隆市: "keelung", 桃園市: "taoyuan", 新竹市: "hsinchu-city", 新竹縣: "hsinchu-county", 苗栗縣: "miaoli",
+    臺中市: "taichung", 彰化縣: "changhua", 南投縣: "nantou", 雲林縣: "yunlin", 嘉義市: "chiayi-city", 嘉義縣: "chiayi-county", 臺南市: "tainan", 高雄市: "kaohsiung",
+    屏東縣: "pingtung", 宜蘭縣: "yilan", 花蓮縣: "hualien", 臺東縣: "taitung", 澎湖縣: "penghu", 金門縣: "kinmen", 連江縣: "lienchiang" };
   if (!r) { app.innerHTML = `<div class="card"><h2>找不到這間廟</h2><p><a href="index.html">回全台地圖搜尋</a></p></div>`; return; }
 
   const name = r[F.name], hasXY = r[F.lng] != null, ll = hasXY ? [r[F.lng], r[F.lat]] : null;
@@ -35,7 +39,7 @@
   document.title = `${name}｜${r[F.county] || ""}${r[F.district] || ""}｜廟會通`;
   T.seo({
     canonical: url,
-    description: `${name}（${r[F.county] || ""}${r[F.district] || ""}）${r[F.god] ? "主祀" + r[F.god] + "，" : ""}地址、電話、導航、附近的廟與神明生日日。`,
+    description: `${name}（${r[F.county] || ""}${r[F.district] || ""}）${r[F.god] ? "主祀" + r[F.god] + "，" : ""}地址、電話、導航、附近的廟與神明生日。`,
     jsonld: { "@context": "https://schema.org", "@type": "PlaceOfWorship", name, url,
       address: r[F.address] ? { "@type": "PostalAddress", streetAddress: r[F.address], addressRegion: r[F.county] || undefined, addressLocality: r[F.district] || undefined, addressCountry: "TW" } : undefined,
       telephone: r[F.phone] || undefined,
@@ -135,7 +139,8 @@
       <ul class="temple-list">${near.map(o => `<li><a href="temple.html?id=${encodeURIComponent(o.x[F.id])}"><b>${T.esc(o.x[F.name])}</b></a>
         <span class="badge">${T.esc(o.x[F.god] || "—")}</span><br><span class="dist">📍 ${T.distText(o.d)}</span>
         <span class="muted">${T.esc(o.x[F.address])}</span></li>`).join("")}</ul>
-    </section>` : ""}`;
+    </section>` : ""}
+    ${DIR[r[F.county]] && !r.osm ? `<p style="text-align:center"><a href="dir/${DIR[r[F.county]]}.html#${encodeURIComponent(r[F.district] || "")}">📚 ${T.esc((r[F.county] || "") + (r[F.district] || ""))}的所有寺廟 ›</a></p>` : ""}`;
 
   document.getElementById("footer").innerHTML = `<p>本頁整理自公開資料，非廟方官方網頁。</p><p>本站不收集任何個人資料。</p>`;
   document.getElementById("btn-copy").onclick = async () => {
