@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261210x">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261210y">
 </head>
 <body>
   <header class="topbar">
@@ -24,10 +24,10 @@
   </header>
   <main class="wrap" id="app"><div class="card">載入中…</div></main>
   <footer><p>聖誕日期採台灣民間常見說法，各廟可能不同，請以各廟公告為準。農曆由瀏覽器自動換算。</p></footer>
-  <script src="assets/js/config.js?v=20261210x"></script>
-  <script src="assets/js/common.js?v=20261210x"></script>
-  <script src="assets/js/festivals.js?v=20261210x"></script>
-  <script src="assets/js/official-fest.js?v=20261210x"></script>
+  <script src="assets/js/config.js?v=20261210y"></script>
+  <script src="assets/js/common.js?v=20261210y"></script>
+  <script src="assets/js/festivals.js?v=20261210y"></script>
+  <script src="assets/js/official-fest.js?v=20261210y"></script>
   <script>
   (async function () {
     T.initFontToggle();
@@ -77,7 +77,37 @@
         </div>
       </section>`;
     }
+    // 🙏 初一十五／初二十六（做牙）：訂閱檔由 scripts/build-feeds.py 產生
+    let lunarPick = localStorage.getItem("lunarPick") || "lunar-1-15";
+    function nextLunarDays(days) {
+      const out = [];
+      for (let i = 0; i < 40 && out.length < 2; i++) {
+        const d = new Date(T.now().getTime() + i * 864e5), p = T.lunarParts(d);
+        if (days.includes(p.day)) out.push({ d, i, p });
+      }
+      return out;
+    }
+    function lunarCard() {
+      if (!feeds || !(feeds.lunar || []).length) return "";
+      const days = lunarPick === "lunar-2-16" ? [2, 16] : [1, 15];
+      const nx = nextLunarDays(days);
+      const u = feedUrl(lunarPick), wc = u.replace(/^https?:/, "webcal:");
+      const when = x => x.i === 0 ? "今天" : x.i === 1 ? "明天" : `${x.i} 天後`;
+      return `<section class="card" id="lunar">
+        <h2>🙏 初一十五拜拜提醒</h2>
+        <p class="muted">每逢初一、十五（或做生意的初二、十六「做牙」），前一天晚上 8 點手機提醒你準備。訂閱一次，一直到 2035 年都會自動排好。</p>
+        <div class="filters wrap-chips">
+          <button class="chip${lunarPick === "lunar-1-15" ? " on" : ""}" data-lunar="lunar-1-15">初一、十五</button>
+          <button class="chip${lunarPick === "lunar-2-16" ? " on" : ""}" data-lunar="lunar-2-16">初二、十六（做牙）</button></div>
+        ${nx.length ? `<p>接下來：${nx.map(x => `<b>${T.solarText(x.d)}</b>（${T.esc(x.p.month)}${["", "初一", "初二"][x.p.day] || (x.p.day === 15 ? "十五" : "十六")}，${when(x)}）`).join("、")}</p>` : ""}
+        <div class="btn-row">
+          <a class="btn" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(wc)}" target="_blank" rel="noopener">加到 Google 日曆（Android）</a>
+          <a class="btn ghost" href="${T.esc(wc)}">加到 iPhone 行事曆</a>
+        </div>
+      </section>`;
+    }
     function bindSub() {
+      document.querySelectorAll("[data-lunar]").forEach(b => b.onclick = () => { lunarPick = b.dataset.lunar; localStorage.setItem("lunarPick", lunarPick); render(); });
       const sel = document.getElementById("feed-pick"); if (!sel) return;
       sel.onchange = () => { feedPick = sel.value; localStorage.setItem("feedPick", feedPick); render(); };
       document.getElementById("feed-copy").onclick = () => {
@@ -100,7 +130,7 @@
             <button class="btn" id="sub-ics">📅 加入手機行事曆（3 年 ${view3.length} 個日子）</button>
             <button class="btn ghost" id="sub-clear">${subs.size ? "清除選擇（看全部）" : "目前顯示全部"}</button>
           </div>
-        </section>` + subCard() + (next ? `<section class="card hero">
+        </section>` + subCard() + lunarCard() + (next ? `<section class="card hero">
           <p class="temple">下一個${subs.size ? "你追的" : ""}神明聖誕</p>
           <h2>${T.esc(next.name)}</h2>
           <div class="datebox">
@@ -128,6 +158,7 @@
       });
       document.getElementById("sub-clear").onclick = () => { subs.clear(); localStorage.setItem(SKEY, "[]"); render(); };
       bindSub();
+      if (location.hash === "#lunar" && !render.jumped) { render.jumped = true; const el = document.getElementById("lunar"); if (el) el.scrollIntoView({ block: "start" }); }
       document.getElementById("sub-ics").onclick = () => T.download(icsOf(view3), "神明聖誕提醒.ics");
       app.querySelectorAll("[data-one]").forEach(b => b.onclick = () => {
         const f = list[Number(b.dataset.one)];
