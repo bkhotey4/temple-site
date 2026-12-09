@@ -18,6 +18,7 @@ const PAGES = [
   ["for-temples.html", "body", /廟/],
   ["builder.html", "#paste-go", /轉成/],
   [`poster.html?id=${ev.id}`, "body", /./],
+  [`staff.html?id=${ev.id}`, ".st td.t", /\d{1,2}:\d{2}/],
 ];
 const browser = await chromium.launch();
 let bad = 0;

@@ -33,6 +33,12 @@
          <p class="muted">小提醒：在首頁按「📍 我附近的廟」，就能找到身邊的廟。</p>`}
     </section>
     <section class="card">
+      <h2>🧭 附近還沒去過的廟</h2>
+      <p class="muted">用你現在的位置，找出附近還沒點亮的廟，順路去拜一下。</p>
+      <button class="btn ghost" id="nb-go">📍 找我附近的</button>
+      <div id="nb-out" aria-live="polite"></div>
+    </section>
+    <section class="card">
       <h2>💾 換手機也不怕：備份我的資料</h2>
       <p class="muted">參拜足跡、隨香路線、追的神明、轎到提醒都只存在這支手機。換手機或清除瀏覽器前，先存一個備份檔（可以傳到自己的 LINE「Keep 筆記」或雲端），到新手機再「還原」就好。</p>
       <div class="btn-row">
@@ -42,6 +48,33 @@
       <input type="file" id="bk-file" accept=".json,application/json" hidden>
       <p class="muted" id="bk-msg" role="status"></p>
     </section>`;
+
+  // ---- 附近還沒去過的廟（名冊 temples.json，按了才下載）----
+  document.getElementById("nb-go").onclick = () => {
+    const out = document.getElementById("nb-out");
+    if (!navigator.geolocation) { out.textContent = "這台裝置不支援定位。"; return; }
+    out.textContent = "定位中…";
+    navigator.geolocation.getCurrentPosition(async p => {
+      const here = [p.coords.longitude, p.coords.latitude];
+      out.textContent = "找附近的廟…";
+      try {
+        const D = await (await fetch("data/temples.json")).json();
+        const F = {}; D.fields.forEach((f, i) => (F[f] = i));
+        const seen = T.store.get("visited", {});
+        const list = [];
+        for (const r of D.rows) {
+          if (r[F.lng] == null || r[F.lat] == null || seen[r[F.id]]) continue;
+          const d = T.distM(here, [r[F.lng], r[F.lat]]);
+          if (d <= 5000) list.push({ id: r[F.id], name: r[F.name], god: r[F.god], district: r[F.district], d });
+        }
+        list.sort((a, b) => a.d - b.d);
+        out.innerHTML = list.length ? `<ul class="temple-list">${list.slice(0, 10).map(t => `<li>
+          <a href="temple.html?id=${encodeURIComponent(t.id)}"><b>${T.esc(t.name)}</b></a> <span class="badge">${T.esc(t.god || "")}</span><br>
+          <span class="muted">${T.esc(t.district || "")}　距離 ${T.distText(t.d)}</span></li>`).join("")}</ul>`
+          : "5 公里內的廟你都拜過了，太厲害了 🙏";
+      } catch (e) { out.textContent = "廟宇名冊載入失敗，請稍後再試。"; }
+    }, () => { out.textContent = "無法取得位置，請確認有允許定位。"; }, { enableHighAccuracy: false, timeout: 10000 });
+  };
 
   // ---- 備份／還原（只動本網站自己的資料，不上傳）----
   const SKIP = /^(lastOnlineData|offline:)/;

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工作人員行程表｜廟會通</title>
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261210x">
+  <style>
+    body { background: #fff; }
+    .sheet { max-width: 900px; margin: 12px auto; padding: 0 14px 30px; }
+    .sheet header.head { display: flex; gap: 16px; align-items: center; border-bottom: 3px solid var(--brand); padding-bottom: 8px; }
+    .sheet header.head > div:first-child { flex: 1; }
+    .sheet h1 { margin: 2px 0; font-size: 1.6rem; color: var(--brand); }
+    .sheet .qr { flex: 0 0 104px; width: 104px; text-align: center; font-size: .75rem; color: var(--muted); }
+    .sheet .qr img { width: 100%; image-rendering: pixelated; display: block; }
+    .st { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 1rem; }
+    .st th, .st td { border: 1px solid #999; padding: 6px 8px; vertical-align: top; text-align: left; }
+    .st th { background: #f3e6d8; }
+    .st td.t { font-size: 1.35rem; font-weight: 800; white-space: nowrap; }
+    .st td.n { width: 2.2em; text-align: center; font-weight: 800; }
+    .st td.ok, .st th:last-child { width: 5.5em; white-space: nowrap; }
+    .st tr.day td { background: #fff4cc; font-weight: 800; }
+    .st .sub { color: var(--muted); font-size: .85rem; }
+    .sheet h2 { font-size: 1.15rem; margin: 18px 0 6px; }
+    .sheet ul { margin: 0; padding-left: 1.3em; }
+    @page { size: A4; margin: 10mm; }
+    @media print { .st tr { break-inside: avoid; } .sheet { margin: 0; padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="wrap no-print" style="padding-top:14px">
+    <button class="btn" onclick="window.print()">🖨️ 列印 / 存成 PDF</button>
+    <span class="muted">給工作人員、駕前、志工帶在身上的紙本行程表。「實際到達」欄可以當天手寫。</span>
+  </div>
+  <div class="sheet" id="sheet">載入中…</div>
+  <script src="assets/vendor/qrcode.js"></script>
+  <script src="assets/js/config.js?v=20261210x"></script>
+  <script src="assets/js/common.js?v=20261210x"></script>
+  <script src="assets/js/staff.js?v=20261210x"></script>
+</body>
+</html>
