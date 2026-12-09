@@ -145,6 +145,40 @@ def l216(m, d, leap):
 nl = lunar_feed("feeds/lunar-1-15.ics", "初一十五拜拜提醒（廟會通）", [1, 15], l115)
 lunar_feed("feeds/lunar-2-16.ics", "初二十六做牙提醒（廟會通）", [2, 16], l216)
 
-json.dump({"updatedAt": now.isoformat(timespec="seconds"), "lunar": ["lunar-1-15", "lunar-2-16"], "all": len(real), "events": [e["id"] for e in real], "counties": {c: len(v) for c, v in sorted(counties.items())}},
+# ---- 觀光署公告的民俗慶典（data/festivals.json）：全天事件、可跨多天，前 7 天和前 1 天提醒 ----
+def gov_feed():
+    try:
+        d = json.load(open("data/festivals.json", encoding="utf-8"))
+    except Exception:
+        return 0
+    L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//temple-site//feeds//TW", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+         "X-WR-CALNAME:全台民俗慶典（觀光署公告・廟會通）", "X-WR-TIMEZONE:Asia/Taipei", "REFRESH-INTERVAL;VALUE=DURATION:P1D", "X-PUBLISHED-TTL:P1D"]
+    n = 0
+    for x in d.get("items", []):
+        try:
+            s = datetime.fromisoformat(x["start"]).astimezone(TW)
+            e = datetime.fromisoformat(x.get("end") or x["start"]).astimezone(TW)
+        except Exception:
+            continue
+        if e < s: e = s
+        # 結束寫「當天 00:00」代表那天整天都有（和網頁的算法一樣）
+        last = e.date() if not (e.hour == 0 and e.minute == 0 and e.date() > s.date()) else e.date()
+        if last < (now - timedelta(days=30)).date(): continue
+        desc = (x.get("desc") or "") + ("\n" + x["url"] if x.get("url") else "") + "\n資料來源：交通部觀光署（日期以主辦單位公告為準）"
+        L += ["BEGIN:VEVENT", f"UID:gov-fest-{x['id']}@temple-site", f"DTSTAMP:{now.astimezone(timezone.utc):%Y%m%dT%H%M%SZ}",
+              f"DTSTART;VALUE=DATE:{s.date():%Y%m%d}", f"DTEND;VALUE=DATE:{last + timedelta(days=1):%Y%m%d}",
+              f"SUMMARY:{esc('🎉 ' + x['name'])}", f"DESCRIPTION:{esc(desc)}", f"LOCATION:{esc(x.get('address') or x.get('city') or '')}", "TRANSP:TRANSPARENT"]
+        if x.get("lat") is not None: L.append(f"GEO:{x['lat']};{x['lng']}")
+        if x.get("url"): L.append(f"URL:{x['url']}")
+        L += ["BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{esc(x['name'])}", "TRIGGER:-P7D", "END:VALARM",
+              "BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{esc(x['name'])}", "TRIGGER:-P1D", "END:VALARM", "END:VEVENT"]
+        n += 1
+    L.append("END:VCALENDAR")
+    with open("feeds/gov-fest.ics", "w", encoding="utf-8", newline="") as fp:
+        fp.write("\r\n".join(fold(x) for x in L) + "\r\n")
+    return n
+ng = gov_feed()
+
+json.dump({"updatedAt": now.isoformat(timespec="seconds"), "lunar": ["lunar-1-15", "lunar-2-16"], "govFest": ng, "all": len(real), "events": [e["id"] for e in real], "counties": {c: len(v) for c, v in sorted(counties.items())}},
           open("feeds/index.json", "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1)
-print(f"完成：全台 {len(real)} 場，{len(counties)} 個縣市；初一十五提醒 {nl} 天")
+print(f"完成：全台 {len(real)} 場，{len(counties)} 個縣市；初一十五提醒 {nl} 天；觀光署慶典 {ng} 個")
