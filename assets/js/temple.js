@@ -142,7 +142,7 @@
     </section>` : ""}
     ${DIR[r[F.county]] && !r.osm ? `<p style="text-align:center"><a href="dir/${DIR[r[F.county]]}.html#${encodeURIComponent(r[F.district] || "")}">📚 ${T.esc((r[F.county] || "") + (r[F.district] || ""))}的所有寺廟 ›</a></p>` : ""}`;
 
-  document.getElementById("footer").innerHTML = `<p>本頁整理自公開資料，非廟方官方網頁。</p><p>本站不收集任何個人資料。</p>`;
+  document.getElementById("footer").innerHTML = `<p>本頁整理自公開資料，非廟方官方網頁。</p><p>本站不收集任何個人資料。</p>${T.translateLinks(T.baseUrl() + "temple.html?id=" + encodeURIComponent(id))}`;
   document.getElementById("btn-copy").onclick = async () => {
     try { await navigator.clipboard.writeText(name + "\n" + url); document.getElementById("btn-copy").textContent = "✅ 已複製"; } catch (e) {}
   };
