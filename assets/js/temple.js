@@ -37,6 +37,7 @@
   const name = r[F.name], hasXY = r[F.lng] != null, ll = hasXY ? [r[F.lng], r[F.lat]] : null;
   const url = T.baseUrl() + "temple.html?id=" + encodeURIComponent(id);
   document.title = `${name}｜${r[F.county] || ""}${r[F.district] || ""}｜廟會通`;
+  T.addRecent({ type: "temple", id, name, sub: (r[F.county] || "") + (r[F.district] || "") });
   T.seo({
     canonical: url,
     description: `${name}（${r[F.county] || ""}${r[F.district] || ""}）${r[F.god] ? "主祀" + r[F.god] + "，" : ""}地址、電話、導航、附近的廟與神明生日。`,

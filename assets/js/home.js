@@ -85,7 +85,7 @@
     let rows = events.filter(ev =>
       (cur === "all" || (cur === "weekend" ? (new Date(ev.start) < we && new Date(ev.end) >= ws) : T.eventStatus(ev).key === cur)) &&
       (!region || (ev.region || "").startsWith(region)) &&
-      (!q || [ev.title, ev.temple.name, ev.region, ev.type, ev.temple.god].join(" ").includes(q)));
+      (!q || T.matchQ([ev.title, ev.temple.name, ev.region, ev.type, ev.temple.god].join(" "), ev.temple.god, q)));
     if (fly && rows.length) MapUtil.fitPoints(map, rows.map(ev => [ev.temple.lng, ev.temple.lat]), { maxZoom: 12, duration: 1200 });
     if (here) rows = rows.slice().sort((a, b) => T.distM(here, [a.temple.lng, a.temple.lat]) - T.distM(here, [b.temple.lng, b.temple.lat]));
     let pre = "";
@@ -131,6 +131,13 @@
       () => T.toast("無法取得位置"), { timeout: 10000 });
   };
   render();
+
+  // 🕘 最近看過的活動和廟（只存在這支手機）
+  const rc = T.store.get("recent", []).slice(0, 6), rEl2 = document.getElementById("recent");
+  if (rc.length && rEl2) {
+    rEl2.innerHTML = `<span class="muted">🕘 最近看過</span>` + rc.map(x => `<a class="chip" href="${x.type === "event" ? "event.html" : "temple.html"}?id=${encodeURIComponent(x.id)}">${x.type === "event" ? "🏮" : "⛩️"} ${T.esc(x.name)}</a>`).join("");
+    rEl2.hidden = false;
+  }
 
   // 最近的神明生日
   if (window.Festivals) {

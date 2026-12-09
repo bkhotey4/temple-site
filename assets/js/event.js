@@ -19,6 +19,7 @@
 
   if (ev.theme && ev.theme.color) document.documentElement.style.setProperty("--brand", ev.theme.color);
   document.title = `${ev.title}｜${ev.temple.name}`;
+  if (!T.params.get("draft")) T.addRecent({ type: "event", id: ev.id, name: ev.title, sub: ev.temple.name });
   // 搜尋引擎：正式活動加上 Event 結構化資料（Google 搜尋可能顯示日期、地點）；範例活動不讓搜尋引擎收錄
   T.seo(ev.demo || T.params.get("draft") ? { noindex: true } : {
     canonical: T.eventUrl(ev),
