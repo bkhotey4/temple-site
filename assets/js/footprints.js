@@ -20,6 +20,7 @@
         ${C_MEDALS.map(([k, ic, t]) => `<div class="medal${counties.length >= k ? " got" : ""}"><b>${ic}</b>${t}</div>`).join("")}</div>
       <div class="btn-row">
         <a class="btn line" href="${T.lineShareUrl(shareUrl, shareText)}" target="_blank" rel="noopener">分享我的足跡到 LINE</a>
+        ${n ? `<button class="btn ghost" id="fp-card">🖼️ 做成圖卡分享</button>` : ""}
         <a class="btn ghost" href="index.html">⛩️ 找下一間廟</a>
       </div>
     </section>
@@ -48,6 +49,15 @@
       <input type="file" id="bk-file" accept=".json,application/json" hidden>
       <p class="muted" id="bk-msg" role="status"></p>
     </section>`;
+
+  // ---- 足跡圖卡（PNG，在手機上畫，不上傳）----
+  const cardBtn = document.getElementById("fp-card");
+  if (cardBtn && window.ShareCard) cardBtn.onclick = () => ShareCard.saveFootprints({
+    n, counties: counties.length, text: shareText + " " + shareUrl, url: shareUrl,
+    medals: MEDALS.filter(([k]) => n >= k).map(([, ic, t]) => ({ ic, t })).concat(C_MEDALS.filter(([k]) => counties.length >= k).map(([, ic, t]) => ({ ic, t }))),
+    recent: all.slice().sort((a, b) => when(b) - when(a)).map(v => v.name),
+    pts: all.filter(v => v.lng != null).map(v => [v.lng, v.lat])
+  });
 
   // ---- 附近還沒去過的廟（名冊 temples.json，按了才下載）----
   document.getElementById("nb-go").onclick = () => {

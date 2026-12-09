@@ -62,6 +62,70 @@ window.ShareCard = (function () {
     ctx.fillText("廟會通" + (ev.demo ? "（範例）" : ""), cx, H - M + (M - (story ? 36 : 28)) / 2, inner);
     return c;
   }
+  // 👣 足跡圖卡：參拜幾間、幾個縣市、拿到的徽章、足跡點點地圖、最近去過的廟
+  function drawFootprints(d) {
+    const W = 1080, H = 1080, M = 48;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const ctx = c.getContext("2d"), brand = "#b3261e";
+    ctx.fillStyle = brand; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#fffaf3"; roundRect(ctx, M, M, W - 2 * M, H - 2 * M, 36); ctx.fill();
+    ctx.textBaseline = "top"; ctx.textAlign = "center";
+    ctx.fillStyle = "#6b5a4a"; ctx.font = `600 40px ${FONT}`; ctx.fillText("我的參拜足跡", W / 2, 96);
+    ctx.fillStyle = brand; ctx.font = `900 112px ${FONT}`; ctx.fillText(`👣 ${d.n} 間廟`, W / 2, 150);
+    ctx.fillStyle = "#2b2118"; ctx.font = `700 44px ${FONT}`; ctx.fillText(`走過 ${d.counties} 個縣市`, W / 2, 285);
+    // 徽章
+    const got = d.medals.slice(-5);
+    if (got.length) {
+      const bw = 168, gap = 14, x0 = W / 2 - (got.length * bw + (got.length - 1) * gap) / 2;
+      got.forEach((m, i) => {
+        const x = x0 + i * (bw + gap);
+        ctx.fillStyle = "#fff1d6"; roundRect(ctx, x, 360, bw, 120, 18); ctx.fill();
+        ctx.fillStyle = "#2b2118"; ctx.font = `48px ${FONT}`; ctx.fillText(m.ic, x + bw / 2, 372);
+        ctx.font = `600 26px ${FONT}`; ctx.fillText(m.t, x + bw / 2, 436, bw - 12);
+      });
+    }
+    // 點點地圖（台灣本島＋離島範圍）
+    const mx = 110, my = 520, mw = 330, mh = 440;
+    ctx.fillStyle = "#f3e6d8"; roundRect(ctx, mx, my, mw, mh, 24); ctx.fill();
+    const L = { w: 119.2, e: 122.1, s: 21.85, n: 25.35 };
+    const k = Math.min(mw / (L.e - L.w), mh / (L.n - L.s)) * 0.92;
+    const ox = mx + (mw - (L.e - L.w) * k) / 2, oy = my + (mh - (L.n - L.s) * k) / 2;
+    // 粗略的台灣本島輪廓（示意用）＋澎湖
+    const TW = [[121.51,25.30],[121.92,25.13],[122.0,25.01],[121.85,24.85],[121.83,24.55],[121.68,24.25],[121.62,23.98],[121.52,23.6],[121.40,23.2],[121.17,22.8],[120.98,22.5],[120.88,22.3],[120.84,21.9],[120.70,21.95],[120.62,22.28],[120.45,22.47],[120.30,22.6],[120.17,22.95],[120.10,23.15],[120.15,23.45],[120.20,23.7],[120.32,23.95],[120.43,24.15],[120.57,24.4],[120.75,24.7],[120.92,24.92],[121.05,25.05],[121.25,25.12],[121.40,25.18]];
+    const P = ([lng, lat]) => [ox + (lng - L.w) * k, oy + (L.n - lat) * k];
+    ctx.fillStyle = "#e6d2bc"; ctx.beginPath(); TW.forEach((q, i) => { const [x, y] = P(q); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.fill();
+    [[119.6, 23.57, 0.09], [119.55, 23.35, 0.05]].forEach(([lng, lat, r]) => { const [x, y] = P([lng, lat]); ctx.beginPath(); ctx.arc(x, y, r * k, 0, 7); ctx.fill(); });
+    ctx.fillStyle = brand;
+    d.pts.forEach(([lng, lat]) => {
+      if (lng < L.w || lng > L.e || lat < L.s || lat > L.n) return;
+      ctx.beginPath(); ctx.arc(ox + (lng - L.w) * k, oy + (L.n - lat) * k, 9, 0, 7); ctx.fill();
+    });
+    ctx.fillStyle = "#6b5a4a"; ctx.font = `500 24px ${FONT}`; ctx.fillText("足跡地圖", mx + mw / 2, my + mh - 40);
+    // 最近參拜
+    ctx.textAlign = "left"; ctx.fillStyle = "#2b2118"; ctx.font = `800 34px ${FONT}`;
+    ctx.fillText("最近參拜", 480, 530);
+    ctx.font = `500 32px ${FONT}`; ctx.fillStyle = "#4a3b2e";
+    d.recent.slice(0, 5).forEach((nm, i) => ctx.fillText("・" + nm, 480, 584 + i * 50, 470));
+    // QR
+    const qr = qrcode(0, "M"); qr.addData(d.url); qr.make();
+    const n = qr.getModuleCount(), cell = Math.floor(170 / (n + 2)), qs = cell * (n + 2), qx = W - M - 60 - qs, qy = H - M - 50 - qs;
+    ctx.fillStyle = "#fff"; ctx.fillRect(qx, qy, qs, qs); ctx.fillStyle = "#000";
+    for (let r = 0; r < n; r++) for (let j = 0; j < n; j++) if (qr.isDark(r, j)) ctx.fillRect(qx + (j + 1) * cell, qy + (r + 1) * cell, cell, cell);
+    ctx.fillStyle = "#2b2118"; ctx.font = `700 30px ${FONT}`; ctx.textAlign = "right";
+    ctx.fillText("一起來集廟章 🙏", qx - 24, qy + qs / 2 - 34);
+    ctx.fillStyle = "#6b5a4a"; ctx.font = `500 26px ${FONT}`; ctx.fillText("掃描打開「廟會通」", qx - 24, qy + qs / 2 + 8);
+    ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.font = `700 28px ${FONT}`; ctx.fillText("廟會通", W / 2, H - M + 10);
+    return c;
+  }
+  async function saveFootprints(d) {
+    const b = await blob(drawFootprints(d));
+    const file = new File([b], "my-footprints.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text: d.text }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "my-footprints.png";
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
   const blob = c => new Promise(r => c.toBlob(r, "image/png"));
   async function save(ev, url, story) {
     const b = await blob(draw(ev, url, story));
@@ -77,5 +141,5 @@ window.ShareCard = (function () {
     }
     return false;
   }
-  return { draw, save, share };
+  return { draw, save, share, drawFootprints, saveFootprints };
 })();
