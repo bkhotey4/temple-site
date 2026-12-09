@@ -264,6 +264,25 @@
     if (window.innerWidth < 1000) document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "center" });
   }));
 
+  // 🔗 分享某一站：「我們在第 5 站等」，對方點開會直接跳到那一站
+  const stopLink = i => { const u = T.shareUrl(ev); return u + (u.includes("?") ? "&" : "?") + "stop=" + (i + 1); };
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("[data-share-stop]"); if (!b) return;
+    const i = Number(b.dataset.shareStop), s = stops[i], u = stopLink(i);
+    const text = `${ev.title}｜第 ${i + 1} 站「${s.name}」，預計 ${T.shortDate(s.adj)} ${T.timeText(s.adj)} 到`;
+    if (navigator.share) { try { await navigator.share({ title: ev.title, text, url: u }); } catch (err) {} return; }
+    try { await navigator.clipboard.writeText(text + "\n" + u); T.toast("已複製這一站的連結，貼到 LINE 就好"); }
+    catch (err) { window.open(T.lineShareUrl(u, text), "_blank", "noopener"); }
+  });
+  // 網址帶 ?stop=N：標出那一站、捲過去、地圖飛過去
+  const stop0 = Number(T.params.get("stop")) - 1;
+  if (stops[stop0]) {
+    const li = document.querySelector(`.timeline li[data-stop="${stop0}"]`);
+    if (li) { li.classList.add("shared"); setTimeout(() => li.scrollIntoView({ behavior: "smooth", block: "center" }), 400); }
+    map.jumpTo({ center: [stops[stop0].lng, stops[stop0].lat], zoom: 16.5 });
+    const mk = stopMarkers[stop0]; if (mk && !mk.getPopup().isOpen()) mk.togglePopup();
+  }
+
   // 🔊 唸給我聽（瀏覽器內建語音，不用網路服務）
   const speakBtn = document.getElementById("btn-speak");
   if (speakBtn) speakBtn.onclick = () => {
@@ -455,8 +474,9 @@ ${wpts.join("\n")}
       <div class="time">${multi ? T.shortDate(s.adj) + " " : ""}${T.timeText(s.adj)}${delay && idx > 0 ? `<del>${T.timeText(s.orig)}</del>` : ""}</div>
       <div class="name">${T.esc(s.name)}<span class="tag">${TAG[s.type] || "停駕"}</span></div>
       ${s.note ? `<div class="note">${T.esc(s.note)}</div>` : ""}
-      <a class="nav" href="${T.navUrl(s.lat, s.lng)}" target="_blank" rel="noopener">🧭 導航到這裡</a>
-      <button class="link-btn" data-fly="${idx}">🗺️ 在地圖上看</button>
+      <div class="stop-acts"><a class="nav" href="${T.navUrl(s.lat, s.lng)}" target="_blank" rel="noopener">🧭 導航</a>
+      <button class="link-btn" data-fly="${idx}">🗺️ 地圖</button>
+      <button class="link-btn" data-share-stop="${idx}" aria-label="分享第 ${idx + 1} 站的連結">🔗 分享</button></div>
     </li>`;
   }
 

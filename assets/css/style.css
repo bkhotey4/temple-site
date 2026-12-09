@@ -444,3 +444,6 @@ main#app { min-height: calc(100vh - 120px); }
 #t-list li.sg { cursor: default; }
 #t-list li.sg .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 #t-list li.sg a.chip { display: inline-block; margin: 2px 0; text-decoration: none; }
+.timeline li.shared { background: #fff4d6; border-radius: 10px; box-shadow: 0 0 0 2px #e9b949; }
+.timeline .stop-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin-left: -10px; }
+.timeline .stop-acts a.nav { padding: 8px 10px; min-height: 44px; display: inline-flex; align-items: center; }
