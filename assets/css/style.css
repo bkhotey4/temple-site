@@ -435,3 +435,5 @@ details.b-row:not([open]) > .b-sum::after { content: "展開 ▾"; color: var(--
 .b-fab .btn.ghost { background: #fff; }
 @media (min-width: 1000px) { .b-fab { display: none; } }
 section[id], .card[id] { scroll-margin-top: 64px; }
+.recent-row { display: flex; gap: 6px; overflow-x: auto; align-items: center; padding: 2px 0 8px; white-space: nowrap; scrollbar-width: none; }
+.recent-row .chip { text-decoration: none; flex: none; max-width: 14em; overflow: hidden; text-overflow: ellipsis; }

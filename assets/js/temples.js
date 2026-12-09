@@ -137,7 +137,7 @@
     const q = $("tq").value.trim().replace(/台/g, "臺"), c = $("t-county").value, g = $("t-god").value;
     const showOsm = $("show-osm").checked;
     const hit = rows.filter(r => (showOsm || !r.osm) && (!c || r[F.county] === c) && (!g || r.g === g) &&
-      (!q || (r[F.name] + where(r) + (r[F.god] || "")).replace(/台/g, "臺").includes(q)));
+      (!q || T.matchQ(r[F.name] + " " + where(r) + " " + (r[F.god] || "") + " " + (r.g || ""), r[F.god], q)));
     const filtered = !!(q || c || g);
     if (map.getSource("temples")) {
       map.getSource("temples").setData(toGeo(filtered ? hit : rows));

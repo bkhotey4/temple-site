@@ -285,7 +285,7 @@
     ["觀音菩薩", /觀(世)?音|南海古佛|大士/],
     ["土地公（福德正神）", /福德|土地/],
     ["王爺（千歲）", /千歲|王爺|府王|代天巡狩/],
-    ["玄天上帝", /玄天|上帝公|北極(玄|真)?/],
+    ["玄天上帝", /玄天|上帝公|帝爺公|北極(玄|真)?/],
     ["關聖帝君", /關聖|關帝|關公|恩主|協天/],
     ["釋迦牟尼佛", /釋迦/],
     ["保生大帝", /保生|大道公/],
@@ -305,6 +305,24 @@
     ["廣澤尊王", /廣澤|郭聖王/],
     ["有應公（萬善爺）", /萬善|有應|大眾爺|百姓公|義民/]
   ];
+  // 最近看過（活動頁、寺廟頁記錄，首頁顯示捷徑）：最多 8 筆，只存在這支手機
+  function addRecent(item) {
+    try {
+      const list = store.get("recent", []).filter(x => !(x.type === item.type && x.id === item.id));
+      list.unshift(Object.assign({ ts: Date.now() }, item));
+      store.set("recent", list.slice(0, 8));
+    } catch (e) {}
+  }
+  // 搜尋：空白分開的每個詞都要符合；詞是神明俗稱（媽祖、土地公、關公、太子爺…）時，主神同一類的也算
+  function matchQ(hay, god, q) {
+    const norm = x => String(x || "").replace(/台/g, "臺").toLowerCase();
+    const H = norm(hay), g = godGroup(god || "");
+    return norm(q).split(/\s+/).filter(Boolean).every(t => {
+      if (H.includes(t)) return true;
+      const tg = godGroup(t);
+      return tg !== t && tg === g;
+    });
+  }
   function godGroup(name) {
     if (!name) return "";
     for (const [g, re] of GOD_GROUPS) if (re.test(name)) return g;
@@ -575,7 +593,7 @@
     document.body.prepend(b);
   });
 
-  window.T = { translateLinks, templeInfo, templeShardNo, passTimeAt, catchPoint, taisui, taisuiYear, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
+  window.T = { addRecent, matchQ, translateLinks, templeInfo, templeShardNo, passTimeAt, catchPoint, taisui, taisuiYear, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
     routeLegs, routeLine, pathM, pointAlong, palanquinAt,
     baseUrl, eventUrl, shareUrl, seo, annSrc, lineShareUrl, navUrl, esc, initFontToggle, showLoadError, params };
 })();
