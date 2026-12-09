@@ -439,3 +439,5 @@ section[id], .card[id] { scroll-margin-top: 64px; }
 .recent-row .chip { text-decoration: none; flex: none; max-width: 14em; overflow: hidden; text-overflow: ellipsis; }
 /* 內容由 JS 填入前先佔住一個畫面高，頁尾不會在載入時跳動（CLS） */
 main#app { min-height: calc(100vh - 120px); }
+.draft-list { list-style: none; padding: 0; margin: 8px 0; }
+.draft-list li { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line, #eee); }

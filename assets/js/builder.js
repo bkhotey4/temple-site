@@ -27,7 +27,44 @@
       address: r[F.address], phone: r[F.phone], lng: r[F.lng], lat: r[F.lat] }));
   }).catch(() => {});
 
-  const save = () => { T.store.set(SKEY, S); renderCheck(); drawMap(); };
+  const save = () => { try { T.store.set(SKEY, S); } catch (e) { T.toast("手機空間不夠存草稿了，刪掉幾份舊草稿再試"); } renderCheck(); drawMap(); updDrafts(); };
+  let draftKey = "";
+  const updDrafts = () => { const k = [hasContent(S), draftName(S), S.start, S.stops.length].join("|"); if (k !== draftKey) renderDrafts(); };
+
+  // ---------- 📁 多份草稿：正在編的那份放 SKEY，其他的收在 SHELF（不重複存，省空間） ----------
+  const SHELF = "builderShelf";
+  const newId = () => "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  if (!S._draftId) S._draftId = newId();
+  const hasContent = s => !!(s && (s.title || (s.temple && s.temple.name) || (s.stops || []).length));
+  const draftName = s => s.title || (s.temple && s.temple.name ? s.temple.name + "的活動" : "") || "（還沒取名）";
+  function shelve() {   // 把目前這份收進草稿匣
+    if (!hasContent(S)) return true;
+    const sh = T.store.get(SHELF, []).filter(x => x.id !== S._draftId);
+    sh.unshift({ id: S._draftId, ts: Date.now(), state: S });
+    try { T.store.set(SHELF, sh.slice(0, 12)); return true; }
+    catch (e) { T.toast("手機空間不夠，請先刪掉幾份舊草稿"); return false; }
+  }
+  function switchTo(state, msg) {
+    S = Object.assign(blank(), state); S.sources = S.sources || []; S.legCache = S.legCache || {};
+    if (!S._draftId) S._draftId = newId();
+    pick = null; setPick(null); renderAll(); save(); renderDrafts();
+    if (msg) T.toast(msg);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function renderDrafts() {
+    const el = document.getElementById("sec-drafts"); if (!el) return;
+    draftKey = [hasContent(S), draftName(S), S.start, S.stops.length].join("|");
+    const sh = T.store.get(SHELF, []);
+    el.hidden = !sh.length && !hasContent(S);
+    const meta = s => [String(s.start || "").slice(0, 10), (s.stops || []).length ? s.stops.length + " 站" : ""].filter(Boolean).join("・");
+    el.innerHTML = `<h2>📁 我的草稿</h2>
+      <p>正在編：<b>${T.esc(draftName(S))}</b> <span class="muted">${T.esc(meta(S))}</span></p>
+      <div class="btn-row"><button class="btn small ghost" id="dr-new">➕ 開新的一份（這份會先收起來）</button></div>
+      ${sh.length ? `<ul class="draft-list">${sh.map(x => `<li><span class="grow"><b>${T.esc(draftName(x.state))}</b><br><span class="muted">${T.esc(meta(x.state))}${meta(x.state) ? "・" : ""}${T.esc(T.shortDate(new Date(x.ts)))} 收起來</span></span>
+        <button class="btn small" data-dr-open="${T.esc(x.id)}">打開</button>
+        <button class="btn small ghost" data-dr-del="${T.esc(x.id)}" aria-label="刪除草稿 ${T.esc(draftName(x.state))}">🗑️</button></li>`).join("")}</ul>` : ""}
+      <p class="muted" style="font-size:.85rem">草稿只存在這台手機或電腦的瀏覽器裡，最多 12 份。同時幫幾間廟、或今年明年各一份都可以。</p>`;
+  }
   const iso = v => (v ? (v.length === 16 ? v + ":00" : v) + "+08:00" : "");
   const local = v => (v ? String(v).slice(0, 16) : "");
 
@@ -68,6 +105,7 @@
         <li>按「＋ 新增一站」，再到地圖上點那一站的位置</li>
         <li>按「👀 預覽活動頁」看信眾看到的樣子，沒問題就下載資料檔交給我們</li>
       </ol></section>
+    <section class="card" id="sec-drafts" hidden></section>
     <section class="card" id="sec-load"></section>
     <section class="card" id="sec-temple"></section>
     <section class="card" id="sec-event"></section>
@@ -415,13 +453,14 @@
       if (!chosen) { box.innerHTML = ""; return; }
       const d = lunarShiftDays(local(chosen.start));
       const to = d ? shiftLocal(local(chosen.start), d) : "";
-      box.innerHTML = `<p>讀到：<b>${T.esc(chosen.title || "（沒有標題）")}</b>，${(chosen.stops || []).length} 站。${S.stops.length ? `<br><span class="warn-text">會蓋掉你現在填到一半的內容。</span>` : ""}</p>
+      box.innerHTML = `<p>讀到：<b>${T.esc(chosen.title || "（沒有標題）")}</b>，${(chosen.stops || []).length} 站。${hasContent(S) ? `<br><span class="muted">你現在填到一半的那份會自動收進「我的草稿」。</span>` : ""}</p>
         <div class="btn-row">
           ${d ? `<button class="btn" id="ld-next">📅 改到明年同一個農曆日（${T.esc(to.slice(0, 10))}）</button>` : ""}
           <button class="btn ghost" id="ld-same">照原本日期帶入</button></div>
         ${d ? `<p class="muted" style="font-size:.85rem">改到明年會把所有時間往後挪 ${d} 天（時刻不變），公告試算表網址會清空（每年請開新的一份）。交通管制是舊的，記得換成今年的公告。</p>` : ""}`;
       const go = days => {
-        S = fromEvent(chosen, days); pick = null; setPick(null); renderAll(); save();
+        if (!shelve()) return;
+        const st = fromEvent(chosen, days); st._draftId = newId(); S = st; pick = null; setPick(null); renderAll(); save(); renderDrafts();
         T.toast(days ? "已帶入並改到明年，請逐站確認時間" : "已帶入");
         document.getElementById("sec-temple").scrollIntoView({ behavior: "smooth", block: "start" });
       };
@@ -479,9 +518,21 @@
       const i = Number(b.dataset.i);
       [S.stops[i - 1], S.stops[i]] = [S.stops[i], S.stops[i - 1]]; renderStops(); save();
     } else if (b.id === "b-sheet") sheetTemplate();
+    else if (b.id === "dr-new") {
+      if (!shelve()) return;
+      switchTo(blank(), "已開新的一份，剛剛那份在「我的草稿」");
+    } else if (b.dataset.drOpen) {
+      const sh = T.store.get(SHELF, []), x = sh.find(d => d.id === b.dataset.drOpen); if (!x) return;
+      if (!shelve()) return;
+      T.store.set(SHELF, T.store.get(SHELF, []).filter(d => d.id !== x.id));
+      switchTo(x.state, "已打開「" + draftName(x.state) + "」");
+    } else if (b.dataset.drDel) {
+      if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "確定刪除？"; return; }
+      T.store.set(SHELF, T.store.get(SHELF, []).filter(d => d.id !== b.dataset.drDel)); renderDrafts();
+    }
     else if (b.id === "b-reset") {
       if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "確定要清空？再按一次"; return; }
-      S = blank(); pick = null; setPick(null); renderAll(); save();
+      S = blank(); S._draftId = newId(); pick = null; setPick(null); renderAll(); save(); renderDrafts();
     }
   });
   const rerenderList = k => (k === "stops" ? renderStops() : k === "pois" ? renderPois() : k === "sources" ? renderSources() : renderTraffic());
@@ -607,5 +658,5 @@
     document.body.appendChild(fab); document.body.style.paddingBottom = "64px";
   }
   function renderAll() { renderLoad(); renderTemple(); renderEvent(); renderStops(); renderPois(); renderTraffic(); renderSources(); renderCheck(); drawMap(); }
-  renderAll();
+  renderAll(); renderDrafts();
 })();
