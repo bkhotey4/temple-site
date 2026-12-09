@@ -1,26 +1,29 @@
 /* 全台寺廟圖層與查詢（資料：內政部寺廟開放資料，約 1.2 萬筆） */
 (async function () {
   // 兩份寺廟資料一開始就同時下載，不用等地圖載完、也不用一份等一份
-  const pReg = fetch("data/temples.json").then(r => r.json());
-  const pOsm = fetch("data/temples_osm.json").then(r => r.json());
-  pOsm.catch(() => {});
+  // 首頁用精簡檔（名冊＋社群資料合在一起、沒有地址電話，點開時再抓）；精簡檔抓不到才退回兩份完整檔
+  const pHome = fetch("data/temples-home.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  const full = () => [fetch("data/temples.json").then(r => r.json()), fetch("data/temples_osm.json").then(r => r.json())];
+  let pReg, pOsm;
+  pHome.catch(() => {});
   const map = window.HOME_MAP || await new Promise(r => window.addEventListener("homemap", () => r(window.HOME_MAP), { once: true }));
   const $ = id => document.getElementById(id);
-  let D;
+  let D, rows, regCount, osmCount = 0, F = {};
   try {
-    D = await pReg;
-  } catch (e) { $("t-summary").textContent = "寺廟資料讀取失敗。"; return; }
-
-  const F = {}; D.fields.forEach((f, i) => (F[f] = i));
-  const rows = D.rows;
-  const regCount = rows.length;
-  // 社群資料（OpenStreetMap 上有、政府名冊沒有的宮廟／神壇），欄位格式相同
-  let osmCount = 0;
-  try {
-    const O = await pOsm;
-    O.rows.forEach(r => { r.osm = true; rows.push(r); });
-    osmCount = O.rows.length;
-  } catch (e) { console.warn("沒有社群資料", e); }
+    D = await pHome;
+    D.fields.forEach((f, i) => (F[f] = i));
+    rows = D.rows.map(r => { if (r[F.osm]) r.osm = true; return r; });
+    regCount = D.regCount || rows.filter(r => !r.osm).length;
+    osmCount = rows.length - regCount;
+  } catch (e0) {
+    [pReg, pOsm] = full(); pOsm.catch(() => {});
+    try { D = await pReg; } catch (e) { $("t-summary").textContent = "寺廟資料讀取失敗。"; return; }
+    D.fields.forEach((f, i) => (F[f] = i));
+    rows = D.rows; regCount = rows.length;
+    // 社群資料（OpenStreetMap 上有、政府名冊沒有的宮廟／神壇），欄位格式相同
+    try { const O = await pOsm; O.rows.forEach(r => { r.osm = true; rows.push(r); }); osmCount = O.rows.length; } catch (e) { console.warn("沒有社群資料", e); }
+  }
+  const where = r => (r[F.address] || ((r[F.county] || "") + (r[F.district] || "")));
   $("temple-count").textContent = `（${regCount.toLocaleString()} 間）`;
   $("osm-count").textContent = osmCount ? `（${osmCount.toLocaleString()} 處）` : "";
   if (!osmCount) $("show-osm").closest("label").hidden = true;
@@ -102,14 +105,22 @@
   function openPopup(r) {
     if (r[F.lng] == null) return;
     hl.setLngLat([r[F.lng], r[F.lat]]).addTo(map);
-    new maplibregl.Popup({ offset: 10 }).setLngLat([r[F.lng], r[F.lat]]).setHTML(`
+    const pp = new maplibregl.Popup({ offset: 10 }).setLngLat([r[F.lng], r[F.lat]]).setHTML(`
       <b>${r.osm ? "🟣" : "⛩️"} ${T.esc(r[F.name])}</b><br>
       ${r.osm ? `<span class="badge osm">社群資料・政府名冊查無</span><br>` : ""}
       主祀：${T.esc(r[F.god] || "—")}<br>
-      ${T.esc(r[F.address])}<br>
-      ${r[F.phone] ? `📞 <a href="tel:${T.esc(r[F.phone].replace(/[^0-9+]/g, ""))}">${T.esc(r[F.phone])}</a><br>` : ""}
+      <span class="pp-addr">${T.esc(where(r))}</span><br>
+      <span class="pp-tel">${r[F.phone] ? `📞 <a href="tel:${T.esc(r[F.phone].replace(/[^0-9+]/g, ""))}">${T.esc(r[F.phone])}</a><br>` : ""}</span>
       <a href="${T.navUrl(r[F.lat], r[F.lng])}" target="_blank" rel="noopener">🧭 開導航</a>
       ・<a href="temple.html?id=${encodeURIComponent(r[F.id])}">看介紹頁 ›</a>`).addTo(map);
+    // 精簡檔沒有地址電話：從分檔補上
+    if (F.address == null) T.templeInfo(r[F.id]).then(o => {
+      if (!o) return;
+      const el = pp.getElement(); if (!el) return;
+      const a = el.querySelector(".pp-addr"), t = el.querySelector(".pp-tel");
+      if (a && o.address) a.textContent = o.address;
+      if (t && o.phone) t.innerHTML = `📞 <a href="tel:${T.esc(o.phone.replace(/[^0-9+]/g, ""))}">${T.esc(o.phone)}</a><br>`;
+    });
   }
 
   // ---- 查詢 ----
@@ -117,7 +128,7 @@
   function renderList(list) {
     $("t-list").innerHTML = list.map(r => `<li data-i="${r.__i}">
       <b>${T.esc(r[F.name])}</b> <span class="badge">${T.esc(r[F.god] || "—")}</span>${r.osm ? ' <span class="badge osm">社群資料</span>' : ""}<br>
-      <span class="muted">${T.esc(r[F.address])}</span>
+      <span class="muted">${T.esc(where(r))}</span>
       ${r[F.lng] == null ? '<br><span class="muted">（無座標）</span>' : ""}
       ${r.__d != null ? `<br><span class="dist">📍 距離約 ${T.distText(r.__d)}</span>` : ""}
       <a class="link-btn" style="padding:0" href="temple.html?id=${encodeURIComponent(r[F.id])}">介紹頁 ›</a></li>`).join("");
@@ -126,7 +137,7 @@
     const q = $("tq").value.trim().replace(/台/g, "臺"), c = $("t-county").value, g = $("t-god").value;
     const showOsm = $("show-osm").checked;
     const hit = rows.filter(r => (showOsm || !r.osm) && (!c || r[F.county] === c) && (!g || r.g === g) &&
-      (!q || (r[F.name] + r[F.address] + r[F.god]).replace(/台/g, "臺").includes(q)));
+      (!q || (r[F.name] + where(r) + (r[F.god] || "")).replace(/台/g, "臺").includes(q)));
     const filtered = !!(q || c || g);
     if (map.getSource("temples")) {
       map.getSource("temples").setData(toGeo(filtered ? hit : rows));
@@ -149,7 +160,7 @@
     if (e.target.closest("a")) return;
     const li = e.target.closest("li"); if (!li) return;
     const r = rows[Number(li.dataset.i)];
-    if (r[F.lng] == null) { window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(r[F.name] + " " + r[F.address]), "_blank"); return; }
+    if (r[F.lng] == null) { window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(r[F.name] + " " + where(r)), "_blank"); return; }
     map.flyTo({ center: [r[F.lng], r[F.lat]], zoom: 16.5, pitch: 55, duration: 1500 });
     openPopup(r);
     if (window.innerWidth < 1000) $("map").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -163,12 +174,24 @@
   }
 
   // ⬇️ 下載目前篩選結果（CSV，加 BOM 讓 Excel 正確顯示中文）
-  $("btn-csv").addEventListener("click", () => {
-    const list = run.lastHit || rows;
+  $("btn-csv").addEventListener("click", async () => {
+    let list = run.lastHit || rows;
+    // 精簡檔沒有地址電話：下載 CSV 時才抓完整名冊補上
+    let G = F;
+    if (F.address == null) {
+      $("btn-csv").disabled = true; T.toast("準備完整資料中…");
+      try {
+        const [R, O] = await Promise.all(full().map(p => p.catch(() => null)));
+        const byId = new Map(); G = {}; R.fields.forEach((f, i) => (G[f] = i));
+        R.rows.forEach(x => byId.set(x[G.id], x)); if (O) O.rows.forEach(x => { x.osm = true; byId.set(x[G.id], x); });
+        list = list.map(x => Object.assign(byId.get(x[F.id]) || [], { g: x.g, osm: x.osm }));
+      } catch (e) { T.toast("完整資料下載失敗，請稍後再試"); $("btn-csv").disabled = false; return; }
+      $("btn-csv").disabled = false;
+    }
     const head = ["名稱", "主祀神明", "神明分類", "縣市", "鄉鎮區", "地址", "電話", "教別", "登記", "經度", "緯度", "資料來源"];
     const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-    const lines = [head.join(",")].concat(list.map(r => [r[F.name], r[F.god], r.g, r[F.county], r[F.district], r[F.address], r[F.phone],
-      r[F.religion], r[F.registration], r[F.lng], r[F.lat], r.osm ? "OpenStreetMap" : "內政部寺廟名冊"].map(q).join(",")));
+    const lines = [head.join(",")].concat(list.map(r => [r[G.name], r[G.god], r.g, r[G.county], r[G.district], r[G.address], r[G.phone],
+      r[G.religion], r[G.registration], r[G.lng], r[G.lat], r.osm ? "OpenStreetMap" : "內政部寺廟名冊"].map(q).join(",")));
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
     a.download = `寺廟名單_${$("t-county").value || "全台"}_${$("t-god").value || "全部"}.csv`;

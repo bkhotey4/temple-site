@@ -59,7 +59,7 @@
     pts: all.filter(v => v.lng != null).map(v => [v.lng, v.lat])
   });
 
-  // ---- 附近還沒去過的廟（名冊 temples.json，按了才下載）----
+  // ---- 附近還沒去過的廟（首頁精簡檔，按了才下載）----
   document.getElementById("nb-go").onclick = () => {
     const out = document.getElementById("nb-out");
     if (!navigator.geolocation) { out.textContent = "這台裝置不支援定位。"; return; }
@@ -68,8 +68,9 @@
       const here = [p.coords.longitude, p.coords.latitude];
       out.textContent = "找附近的廟…";
       try {
-        const D = await (await fetch("data/temples.json")).json();
+        let D; try { D = await (await fetch("data/temples-home.json")).json(); } catch (e) { D = await (await fetch("data/temples.json")).json(); }
         const F = {}; D.fields.forEach((f, i) => (F[f] = i));
+        if (F.osm != null) D.rows = D.rows.filter(r => !r[F.osm]);
         const seen = T.store.get("visited", {});
         const list = [];
         for (const r of D.rows) {

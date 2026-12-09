@@ -388,8 +388,9 @@ ${wpts.join("\n")}
     alongEl.dataset.done = "1";
     const box = document.getElementById("along-list");
     try {
-      const D = await (await fetch("data/temples.json")).json();
+      let D; try { D = await (await fetch("data/temples-home.json")).json(); } catch (e) { D = await (await fetch("data/temples.json")).json(); }   // 精簡檔就夠用
       const F = {}; D.fields.forEach((f, i) => (F[f] = i));
+      if (F.osm != null) D.rows = D.rows.filter(r => !r[F.osm]);   // 只列政府名冊
       const pts = legs.flat();
       const lo = [Math.min(...pts.map(p => p[0])) - .004, Math.min(...pts.map(p => p[1])) - .004];
       const hi = [Math.max(...pts.map(p => p[0])) + .004, Math.max(...pts.map(p => p[1])) + .004];
