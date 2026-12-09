@@ -130,12 +130,18 @@
     el.textContent = S.start ? `${T.lunar(new Date(iso(S.start))).text}（網頁會自動顯示，不用自己算）` : "";
   }
 
+  // 手機上一長串很難捲：填好（有名稱、時間、位置）的站預設收起來；使用者自己展開／收起的記住
+  const openRows = new Map();
+  const rowOpen = (s, i) => openRows.has(i) ? openRows.get(i) : !(s.name && s.eta && s.lat) || (pick && pick.kind === "stops" && pick.i === i);
   function renderStops() {
     document.getElementById("sec-stops").innerHTML = `<h2>🚩 路線與停駕點</h2>
       <p class="muted">照順序一站一站加。時間填「預計抵達」，當天有延誤只要在試算表填延後幾分鐘，全部時間會自動往後推。</p>
       <p class="muted" id="route-status"></p>
-      ${S.stops.map((s, i) => `<div class="b-row${pick && pick.kind === "stops" && pick.i === i ? " picking" : ""}">
-        <div class="b-head"><span class="num">${i + 1}</span>
+      ${S.stops.length > 3 ? `<p class="muted" style="font-size:.9rem">填好的站會收起來，點一下就能展開修改。</p>` : ""}
+      ${S.stops.map((s, i) => `<details class="b-row${pick && pick.kind === "stops" && pick.i === i ? " picking" : ""}" data-row="${i}"${rowOpen(s, i) ? " open" : ""}>
+        <summary class="b-sum"><span class="num">${i + 1}</span><b>${T.esc(s.name || "（未命名）")}</b>
+          <span class="muted">${s.eta ? T.esc(local(s.eta).slice(11, 16)) : ""}</span>${s.lat ? "" : ' <span class="warn-text">⚠️ 沒位置</span>'}</summary>
+        <div class="b-head">
           <select class="in" data-k="stops.${i}.type">${Object.entries(STOP).map(([k, v]) => `<option value="${k}"${k === s.type ? " selected" : ""}>${v}</option>`).join("")}</select>
           <button class="btn small ghost" data-up="stops" data-i="${i}" aria-label="往上移"${i ? "" : " disabled"}>⬆️</button>
           <button class="btn small ghost" data-del="stops" data-i="${i}" aria-label="刪除">✖️</button></div>
@@ -146,7 +152,7 @@
         <label class="check"><input type="checkbox" class="in" data-k="stops.${i}.join"${s.join ? " checked" : ""}> 適合信眾在這裡加入隨香</label>
         ${s.join ? `<label class="field">怎麼會合 ${inp(`stops.${i}.joinNote`, s.joinNote, "例如：活動中心前空地好會合")}</label>` : ""}
         <div>${s.lat ? "位置 <b>已設定</b>" : `<span class="warn-text">還沒設定位置</span>`}　${pickBtn("stops", i, !!s.lat)}</div>
-      </div>`).join("")}
+      </details>`).join("")}
       <button class="btn" id="add-stop" style="width:100%">＋ 新增一站（接著在地圖上點位置）</button>
       <details class="paste-box"${S.stops.length && !pasteOpen ? "" : " open"}>
         <summary>📋 已經有臉書上的行程表？整段貼上，自動變成停駕點</summary>
@@ -500,6 +506,7 @@
   const t0 = S.temple.lat ? { center: [S.temple.lng, S.temple.lat], zoom: 14.5 } : { bounds: MapUtil.twBounds() };
   const map = MapUtil.createMap("map", Object.assign({ pitch: 0, bearing: 0, terrain: false }, t0));
   let markers = [];
+  app.addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.row != null) openRows.set(Number(d.dataset.row), d.open); }, true);
   map.on("click", e => {
     if (!pick) return;
     const ll = { lng: +e.lngLat.lng.toFixed(5), lat: +e.lngLat.lat.toFixed(5) };
@@ -511,6 +518,11 @@
     if (k !== "temple") { const n = S[k].findIndex(x => !x.lat); if (n >= 0) setPick({ kind: k, i: n }); }
     if (k === "temple") renderTemple(); else rerenderList(k);
     save();
+    // 手機：全部點完了，捲回剛剛在填的那一區
+    if (!pick && window.innerWidth < 1000) {
+      const sec = document.getElementById(k === "temple" ? "sec-temple" : k === "stops" ? "sec-stops" : "sec-pois");
+      if (sec) setTimeout(() => sec.scrollIntoView({ behavior: "smooth", block: "start" }), 400);
+    }
   });
   function mk(html, cls, ll, onDrag) {
     const el = document.createElement("div"); el.className = cls; el.innerHTML = html;
@@ -587,6 +599,13 @@
     });
   }
 
+  // 手機：右下角固定的捷徑（地圖、檢查與產生）
+  if (window.innerWidth < 1000) {
+    const fab = document.createElement("div"); fab.className = "b-fab";
+    fab.innerHTML = `<a class="btn small ghost" href="#map">🗺️ 地圖</a><a class="btn small" href="#sec-check">✅ 檢查與產生</a>`;
+    fab.addEventListener("click", e => { const a = e.target.closest("a"); if (!a) return; e.preventDefault(); document.querySelector(a.getAttribute("href")).scrollIntoView({ behavior: "smooth", block: a.getAttribute("href") === "#map" ? "center" : "start" }); });
+    document.body.appendChild(fab); document.body.style.paddingBottom = "64px";
+  }
   function renderAll() { renderLoad(); renderTemple(); renderEvent(); renderStops(); renderPois(); renderTraffic(); renderSources(); renderCheck(); drawMap(); }
   renderAll();
 })();
