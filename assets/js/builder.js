@@ -336,6 +336,7 @@
     const t = S.temple;
     if (!t.name.trim()) out.push("還沒填廟名");
     if (!t.lat) warn.push("廟的位置還沒設定");
+    S.traffic.forEach((x, i) => { if (x.time && !T.timeWindows(x.time, iso(S.start) || undefined).length) warn.push(`第 ${i + 1} 筆交通管制的時間看不懂，活動頁不會自動標「管制中」（寫成 2/21 08:00–10:00 這樣）`); });
     if (!S.title.trim()) out.push("還沒填活動名稱");
     if (!S.start || !S.end) out.push("開始、結束時間要填");
     else if (S.end <= S.start) out.push("結束時間要比開始晚");

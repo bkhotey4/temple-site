@@ -324,6 +324,30 @@
       el.innerHTML = `<p class="muted" style="font-size:.85rem">📲 iPhone：按下方的分享鈕 <b>⬆️</b>，選「加入主畫面」，之後像 App 一樣一點就開。</p>`;
     }
   }
+  // 🚧 管制時間文字 →［開始, 結束］：「2/20 08:00–10:00」「10/18–10/22 每日 08:00–18:00」「13:30–15:00」（活動第一天）
+  function timeWindows(text, eventStart) {
+    const t = String(text || "").replace(/[～~〜—－]/g, "–").replace(/\s*-\s*(?=\d)/g, "–").replace(/：/g, ":");
+    const st = new Date(eventStart || now()), [y0, m0] = ymd(st);
+    const yr = m => (m < m0 - 6 ? y0 + 1 : m > m0 + 6 ? y0 - 1 : y0);
+    const at = (y, m, d, hm) => { const [h, mi] = hm.split(":").map(Number); return new Date(Date.UTC(y, m - 1, d, h - 8, mi)); };
+    const tm = t.match(/(\d{1,2}:\d{2})\s*–\s*(\d{1,2}:\d{2})/); if (!tm) return [];
+    const dm = t.match(/(\d{1,2})\/(\d{1,2})(?:\s*–\s*(?:(\d{1,2})\/)?(\d{1,2})(?!:))?/);
+    let days = [];
+    if (dm) {
+      const m1 = +dm[1], d1 = +dm[2], y1 = yr(m1);
+      if (dm[4]) { const m2 = dm[3] ? +dm[3] : m1; for (let d = new Date(Date.UTC(y1, m1 - 1, d1)), e = new Date(Date.UTC(yr(m2), m2 - 1, +dm[4])); d <= e && days.length < 31; d = new Date(d.getTime() + 864e5)) days.push([d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]); }
+      else days = [[y1, m1, d1]];
+    } else days = [ymd(st)];
+    return days.map(([y, m, d]) => { const a = at(y, m, d, tm[1]); let b = at(y, m, d, tm[2]); if (b <= a) b = new Date(b.getTime() + 864e5); return [a, b]; });
+  }
+  // 管制狀態：live 管制中 / soon 還沒開始（2 小時內）/ later / done 已解除；看不懂時間就回傳 null
+  function windowStatus(ws) {
+    if (!ws.length) return null;
+    const n = now();
+    const cur = ws.find(([a, b]) => a <= n && n < b); if (cur) return { key: "live", until: cur[1] };
+    const nx = ws.find(([a]) => a > n); if (!nx) return { key: "done" };
+    return { key: nx[0] - n < 2 * 3600e3 ? "soon" : "later", from: nx[0] };
+  }
   function addRecent(item) {
     try {
       const list = store.get("recent", []).filter(x => !(x.type === item.type && x.id === item.id));
@@ -614,7 +638,7 @@
     document.body.prepend(b);
   });
 
-  window.T = { installHint, afterPaint, addRecent, matchQ, translateLinks, templeInfo, templeShardNo, passTimeAt, catchPoint, taisui, taisuiYear, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
+  window.T = { timeWindows, windowStatus, installHint, afterPaint, addRecent, matchQ, translateLinks, templeInfo, templeShardNo, passTimeAt, catchPoint, taisui, taisuiYear, store, ics, download, toast, godGroup, distM, distText, CFG, now, loadData, parseCSV, normTime, lunar, lunarParts, solarText, timeText, shortDate, ymd, relDays, eventStatus,
     routeLegs, routeLine, pathM, pointAlong, palanquinAt,
     baseUrl, eventUrl, shareUrl, seo, annSrc, lineShareUrl, navUrl, esc, initFontToggle, showLoadError, params };
 })();

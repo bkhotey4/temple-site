@@ -147,8 +147,8 @@
     ${(ev.traffic && ev.traffic.some(t => !t.kind)) ? `<section class="card ex-practical">
       <h2>🚧 交通管制</h2>
       <p class="disclaimer">⚠️ 警方會視現場人潮機動調整，請以警察局原始公告為準。</p>
-      ${ev.traffic.filter(t => !t.kind).map(t => `<div class="traffic-item">
-        <b>${T.esc(t.road)}</b><br>
+      ${ev.traffic.filter(t => !t.kind).map((t, i) => `<div class="traffic-item">
+        <b>${T.esc(t.road)}</b> <span data-tw="${i}"></span><br>
         ⏰ ${T.esc(t.time)}<br>
         ↪️ 替代道路：${T.esc(t.detour || "—")}<br>
         ${t.source && t.source.url ? `📄 <a href="${T.esc(t.source.url)}" target="_blank" rel="noopener">原始公告：${T.esc(t.source.title || t.source.url)}</a>` : ""}
@@ -222,8 +222,8 @@
     map.addLayer({ id: "route", type: "line", source: "route", paint: { "line-color": getComputedStyle(document.documentElement).getPropertyValue("--brand").trim() || "#b3261e", "line-width": 6 }, layout: { "line-cap": "round", "line-join": "round" } });
     const traffic = (ev.traffic || []).filter(t => t.path && t.path.length > 1 && !t.kind);
     if (traffic.length) {
-      map.addSource("traffic", { type: "geojson", data: { type: "FeatureCollection", features: traffic.map(t => ({ type: "Feature", properties: { road: t.road, time: t.time, detour: t.detour || "" }, geometry: { type: "LineString", coordinates: t.path } })) } });
-      map.addLayer({ id: "traffic", type: "line", source: "traffic", paint: { "line-color": "#d32f2f", "line-width": 7, "line-dasharray": [1.5, 1] } });
+      map.addSource("traffic", { type: "geojson", data: { type: "FeatureCollection", features: traffic.map(t => ({ type: "Feature", properties: { road: t.road, time: t.time, detour: t.detour || "", done: trafficDone(t) }, geometry: { type: "LineString", coordinates: t.path } })) } });
+      map.addLayer({ id: "traffic", type: "line", source: "traffic", paint: { "line-color": ["case", ["get", "done"], "#9e9e9e", "#d32f2f"], "line-opacity": ["case", ["get", "done"], 0.45, 1], "line-width": 7, "line-dasharray": [1.5, 1] } });
       map.on("click", "traffic", e => {
         const p = e.features[0].properties;
         new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`🚧 <b>${T.esc(p.road)}</b><br>${T.esc(p.time)}<br>替代：${T.esc(p.detour)}`).addTo(map);
@@ -285,6 +285,22 @@
     map.jumpTo({ center: [stops[stop0].lng, stops[stop0].lat], zoom: 16.5 });
     const mk = stopMarkers[stop0]; if (mk && !mk.getPopup().isOpen()) mk.togglePopup();
   }
+
+  // 🚧 交通管制：依現在時間標「管制中／幾點開始／已解除」，每分鐘更新；地圖上已解除的變灰
+  function trafficDone(t) { const w = T.windowStatus(T.timeWindows(t.time, ev.start)); return !!(w && w.key === "done"); }
+  function trafficBadges() {
+    const list = (ev.traffic || []).filter(t => !t.kind);
+    document.querySelectorAll("[data-tw]").forEach(el => {
+      const w = T.windowStatus(T.timeWindows(list[Number(el.dataset.tw)].time, ev.start));
+      el.innerHTML = !w ? "" : w.key === "live" ? `<span class="badge live">管制中・${T.timeText(w.until)} 解除</span>`
+        : w.key === "soon" ? `<span class="badge soon">${T.timeText(w.from)} 開始管制</span>`
+        : w.key === "done" ? `<span class="badge">已解除</span>` : "";
+      el.closest(".traffic-item").classList.toggle("done", !!w && w.key === "done");
+    });
+    const src = map.getSource && map.getSource("traffic");
+    if (src) src.setData({ type: "FeatureCollection", features: (ev.traffic || []).filter(t => t.path && t.path.length > 1 && !t.kind).map(t => ({ type: "Feature", properties: { road: t.road, time: t.time, detour: t.detour || "", done: trafficDone(t) }, geometry: { type: "LineString", coordinates: t.path } })) });
+  }
+  trafficBadges(); setInterval(trafficBadges, 60e3);
 
   // 🔊 唸給我聽（瀏覽器內建語音，不用網路服務）
   const speakBtn = document.getElementById("btn-speak");
