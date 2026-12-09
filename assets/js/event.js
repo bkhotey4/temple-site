@@ -122,7 +122,7 @@
 
     <section class="card">
       <h2>🕒 時間表</h2>
-      <ol class="timeline">${stops.map(stopItem).join("")}</ol>
+      <ol class="timeline">${stops.map((s, i) => dayHead(s, i) + stopItem(s, i)).join("")}</ol>
     </section>
 
     <div id="ex-weather"></div>
@@ -407,6 +407,17 @@
     box.innerHTML = `<div class="wrap">📢 <span class="when">${T.shortDate(new Date(a.time))} ${T.timeText(new Date(a.time))}</span>${T.esc(a.text)}${T.annSrc(a)}
       ${list.length > 1 ? `<details><summary>看全部 ${list.length} 則公告</summary><ul>${list.map(x =>
         `<li><span class="when">${T.shortDate(new Date(x.time))} ${T.timeText(new Date(x.time))}</span>${T.esc(x.text)}${T.annSrc(x)}</li>`).join("")}</ul></details>` : ""}</div>`;
+  }
+
+  // 多日活動：每天第一站前面加「第 N 天」標題，長長的行程比較好找
+  function dayHead(s, idx) {
+    if (!multi) return "";
+    const dayNo = x => { const [y, m, dd] = T.ymd(x); return Date.UTC(y, m - 1, dd) / 864e5; };
+    const d = T.ymd(s.adj).join("-");
+    if (idx > 0 && T.ymd(stops[idx - 1].adj).join("-") === d) return "";
+    const n = dayNo(s.adj) - dayNo(start) + 1;
+    const today = T.ymd(T.now()).join("-") === d;
+    return `<li class="day-head${today ? " today" : ""}"><b>第 ${n} 天</b>　${T.solarText(s.adj)}${today ? "　<span class=\"badge live\">今天</span>" : ""}</li>`;
   }
 
   function stopItem(s, idx) {

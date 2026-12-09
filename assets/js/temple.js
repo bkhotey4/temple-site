@@ -49,7 +49,22 @@
     : hasXY ? D.rows.filter(x => x !== r && x[F.lng] != null && !x.osm)
     .map(x => ({ x, d: T.distM(ll, [x[F.lng], x[F.lat]]) })).filter(o => o.d < 3000)
     .sort((a, b) => a.d - b.d).slice(0, 12) : [];
-  const myEvents = events.filter(ev => ev.temple && ev.temple.registryId === id);
+  // 這間廟的活動：先看名冊編號；活動沒填編號時，用「同縣市＋廟名相同」對應
+  const norm = s => String(s || "").replace(/台/g, "臺").replace(/^財團法人/, "").replace(/^(..[縣市])/, "").replace(/[（(].*?[）)]/g, "").replace(/\s/g, "");
+  const county = String(r[F.county] || "").replace(/台/g, "臺");
+  const myEvents = events.filter(ev => ev.temple && !ev.demo && (ev.temple.registryId ? ev.temple.registryId === id
+    : norm(ev.temple.name) === norm(name) && String(ev.region || ev.temple.address || "").replace(/台/g, "臺").startsWith(county)))
+    .filter(ev => new Date(ev.end) > new Date(T.now().getTime() - 30 * 864e5));
+  // 觀光署公告、還沒結束、標題或介紹提到這間廟（同縣市）的慶典
+  let officials = [];
+  try {
+    const key = norm(name);
+    if (key.length >= 3 && !/^(福德祠|福德廟|土地公廟|土地廟|觀音寺|媽祖廟|天后宮|關帝廟|城隍廟|王爺廟|有應公|萬善祠)$/.test(key)) {
+      const FD = await (await fetch("data/festivals.json")).json();
+      officials = (FD.items || []).filter(f => String(f.city || "").replace(/台/g, "臺") === county && new Date(f.end) >= T.now()
+        && (f.name + (f.desc || "")).replace(/台/g, "臺").includes(key)).slice(0, 3);
+    }
+  } catch (e) {}
   const phone = r[F.phone];
   const mapQuery = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name + " " + r[F.address]);
 
@@ -93,7 +108,8 @@
       <h2>📅 活動公告</h2>
       ${myEvents.length ? myEvents.map(ev => `<p><a href="event.html?id=${encodeURIComponent(ev.id)}"><b>${T.esc(ev.title)}</b></a>${ev.status ? ` <span class="badge ${T.eventStatus(ev).key}">${T.eventStatus(ev).label}</span>` : ""}<br>
         <span class="muted">${T.solarText(new Date(ev.start))}　${T.lunar(new Date(ev.start)).text}</span></p>`).join("")
-        : `<p class="muted">目前沒有這間廟的活動公告。</p>`}
+        : officials.length ? "" : `<p class="muted">目前沒有這間廟的活動公告。</p>`}
+      ${officials.map(f => `<p>🎉 <b>${T.esc(f.name)}</b><br><span class="muted">${T.solarText(new Date(f.start))}${T.ymd(new Date(f.start)).join() !== T.ymd(new Date(f.end)).join() ? " ～ " + T.shortDate(new Date(f.end)) : ""}・交通部觀光署公告${f.url ? `・<a href="${T.esc(f.url)}" target="_blank" rel="noopener">原始公告</a>` : ""}</span></p>`).join("")}
       <a class="btn ghost" href="for-temples.html">🙋 我是這間廟的廟方，想做活動公告頁</a>
       ${(T.CFG.reportUrl || T.CFG.contactUrl) ? `<p style="margin-top:10px"><a href="${T.esc(T.CFG.reportUrl || T.CFG.contactUrl)}" target="_blank" rel="noopener">✏️ 這頁資料有誤？告訴我們</a>（請附上廟名：${T.esc(name)}）</p>` : ""}
     </section>

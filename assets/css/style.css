@@ -418,3 +418,6 @@ select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 details.along > summary { cursor: pointer; list-style: none; }
 details.along > summary::after { content: " ▾"; color: var(--muted); }
 details.along[open] > summary::after { content: " ▴"; }
+
+.timeline li.day-head { border-left-color: transparent; padding: 14px 0 6px; margin-left: 0; font-size: 1.05rem; color: var(--brand); border-bottom: 2px solid var(--line); margin-bottom: 8px; }
+.timeline li.day-head::before { display: none; }
