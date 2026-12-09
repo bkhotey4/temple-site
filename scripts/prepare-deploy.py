@@ -37,6 +37,7 @@ urls += [f"{BASE}/event.html?id={e['id']}" for e in ev if not e.get("demo")]
 T = json.load(open("data/temples.json", encoding="utf-8"))
 i_id, i_lng = T["fields"].index("id"), T["fields"].index("lng")
 urls += [f"{BASE}/temple.html?id={r[i_id]}" for r in T["rows"] if r[i_lng] is not None]
+urls += [f"{BASE}/dir/{f}" for f in sorted(os.listdir("dir")) if f.endswith(".html")] if os.path.isdir("dir") else []
 with open("sitemap.xml", "w", encoding="utf-8", newline="\n") as fp:
     fp.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
     for u in urls:
