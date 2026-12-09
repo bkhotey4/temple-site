@@ -11,7 +11,7 @@
   const blank = () => ({
     title: "", type: "遶境", region: "", start: "", end: "", summary: "", color: "#b3261e",
     temple: { name: "", god: "", address: "", phone: "", facebook: "", lat: null, lng: null, registryId: "" },
-    stops: [], pois: [], traffic: [], sources: [], firstNote: "", liveCsv: ""
+    stops: [], pois: [], traffic: [], sources: [], firstNote: "", liveCsv: "", liveUrl: ""
   });
   let S = Object.assign(blank(), T.store.get(SKEY, {}));
   S.sources = S.sources || [];
@@ -51,6 +51,7 @@
         x.source.trim() ? { source: { title: x.sourceTitle?.trim() || "原始公告", url: x.source.trim() } } : {})),
       sources: S.sources.filter(x => x.url.trim()).map(x => ({ kind: x.kind, name: x.name.trim(), url: x.url.trim() })),
       ...((S.liveCsv || "").trim() ? { liveCsv: S.liveCsv.trim() } : {}),
+      ...((S.liveUrl || "").trim() ? { liveUrl: S.liveUrl.trim() } : {}),
       legs: currentLegs(),
       legsSource: "步行路線：OSRM（routing.openstreetmap.de），道路資料 © OpenStreetMap 貢獻者",
       updatedAt: new Date().toISOString(),
@@ -280,7 +281,10 @@
       </ol>
       <button class="btn ghost small" id="b-sheet">⬇️ 下載公告試算表範本</button>
       <label class="field" style="margin-top:8px">試算表「發布到網路」的 CSV 網址（選填，可以之後再補）
-        <input class="in" data-k="liveCsv" type="url" value="${T.esc(S.liveCsv || "")}" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv"></label>`;
+        <input class="in" data-k="liveCsv" type="url" value="${T.esc(S.liveCsv || "")}" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv"></label>
+      <h3 style="margin-top:18px">📺 直播（選填）</h3>
+      <p class="muted">有在臉書或 YouTube 直播的話，貼上直播網址（或粉專的「直播」頁）。活動當天活動頁會出現「🔴 看直播」按鈕，外地親友也看得到。</p>
+      <label class="field">直播網址 <input class="in" data-k="liveUrl" type="url" value="${T.esc(S.liveUrl || "")}" placeholder="https://www.facebook.com/…/live 或 https://youtube.com/…"></label>`;
   }
 
   function problems() {
@@ -303,6 +307,7 @@
     S.traffic.forEach((x, i) => { if (!x.source.trim()) warn.push(`管制 ${i + 1} 建議附上原始公告連結`); });
     const lc = (S.liveCsv || "").trim();
     if (lc && !/^https:\/\/docs\.google\.com\/spreadsheets\/.+(output|format)=csv/.test(lc)) warn.push("公告試算表網址看起來不是「發布到網路 → CSV」的網址，請再確認一次");
+    if ((S.liveUrl || "").trim() && !/^https:\/\//.test(S.liveUrl.trim())) warn.push("直播網址要用 https:// 開頭");
     if (!S.temple.facebook.trim() && !S.sources.length) warn.push("建議填廟方臉書或官方來源，信眾才知道去哪看最新消息");
     return { out, warn };
   }
@@ -376,7 +381,7 @@
       traffic: (ev.traffic || []).map(x => ({ road: x.road || "", time: x.time || "", detour: x.detour || "",
         source: (x.source && x.source.url) || "", sourceTitle: (x.source && x.source.title) || "" })),
       sources: (ev.sources || []).map(x => ({ kind: SRC[x.kind] ? x.kind : "other", name: x.name || "", url: x.url || "" })),
-      firstNote: "", liveCsv: days ? "" : (ev.liveCsv || ""), legCache: {}
+      firstNote: "", liveCsv: days ? "" : (ev.liveCsv || ""), liveUrl: days ? "" : (ev.liveUrl || ""), legCache: {}
     });
     // 沿道路的路線直接沿用（站點位置沒變就不用重算）
     const st = o.stops.filter(x => x.lat != null && x.lng != null);

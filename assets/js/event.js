@@ -57,6 +57,10 @@
   // ---- 公告列 ----
   renderTicker();
 
+  // ---- 直播：廟方在 events.json 填 liveUrl（臉書／YouTube 直播網址），活動當天才顯示 ----
+  const liveUrl = /^https:\/\//.test(ev.liveUrl || "") ? ev.liveUrl : "";
+  const liveOn = liveUrl && !off && (st.key === "live" || (st.key === "soon" && start - T.now() < 864e5));
+  const liveBtn = liveOn ? `<a class="btn live-btn" href="${T.esc(liveUrl)}" target="_blank" rel="noopener">${st.key === "live" ? "🔴 看直播" : "📺 直播連結"}</a>` : "";
   // ---- 主內容 ----
   const multi = T.shortDate(start) !== T.shortDate(end);
   app.innerHTML = `
@@ -82,6 +86,7 @@
       ${ev.summary ? `<p>${T.esc(ev.summary)}</p>` : ""}
       <div class="btn-row">
         <a class="btn line" href="${T.lineShareUrl(surl, ev.title)}" target="_blank" rel="noopener">分享到 LINE</a>
+        ${liveBtn}
         <button class="btn ghost" id="btn-share">📤 分享 / 複製</button>
         <button class="btn ghost" id="btn-ics">📅 加入行事曆</button>
         <a class="btn ghost" href="poster.html?id=${encodeURIComponent(ev.id)}" target="_blank">🖨️ QR 海報</a>
@@ -111,6 +116,7 @@
         <button class="btn small ghost" id="view-tilt">🏔️ 傾斜 3D</button>
         <button class="btn small ghost" id="view-route">🔁 看整條路線</button>
         ${"serviceWorker" in navigator ? `<button class="btn small ghost" id="save-offline">📥 存離線地圖</button>` : ""}
+        <button class="btn small ghost" id="dl-gpx" title="給 Google 地球、登山、單車 App 用">🧭 下載路線檔（GPX）</button>
       </div>
       <div id="map" class="map"></div>
       <div class="legend">
@@ -357,6 +363,22 @@
     try { localStorage.setItem("offline:" + ev.id, new Date().toISOString()); } catch (e) {}
   };
   if (offBtn && localStorage.getItem("offline:" + ev.id)) offBtn.textContent = "✅ 已存離線地圖（再按更新）";
+
+  // ---- 路線檔 GPX：跟著進香走的人常用登山／單車 App 導航，匯入就有整條路線和停駕點 ----
+  document.getElementById("dl-gpx").onclick = () => {
+    const x = v => String(v == null ? "" : v).replace(/[<>&"']/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" }[c]));
+    const f = n => Number(n).toFixed(6);
+    const wpts = stops.map((s, i) => `<wpt lat="${f(s.lat)}" lon="${f(s.lng)}"><time>${new Date(s.eta).toISOString()}</time><name>${x(`${i + 1}. ${s.name}`)}</name><desc>${x(`預計 ${T.shortDate(new Date(s.eta))} ${T.timeText(new Date(s.eta))}${s.note ? "｜" + s.note : ""}`)}</desc></wpt>`)
+      .concat((ev.pois || []).filter(p => p.lat != null).map(p => `<wpt lat="${f(p.lat)}" lon="${f(p.lng)}"><name>${x(p.name)}</name><desc>${x(p.note || "")}</desc><type>${x(p.type)}</type></wpt>`));
+    const trk = T.routeLine(legs).map(p => `<trkpt lat="${f(p[1])}" lon="${f(p[0])}"></trkpt>`).join("");
+    const gpx = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="廟會通" xmlns="http://www.topografix.com/GPX/1/1">
+<metadata><name>${x(ev.title)}</name><desc>${x((ev.temple && ev.temple.name || "") + "｜時間為預估，以現場與公告為準｜" + T.eventUrl(ev))}</desc></metadata>
+${wpts.join("\n")}
+<trk><name>${x(ev.title)}</name><trkseg>${trk}</trkseg></trk>
+</gpx>`;
+    T.download(gpx, `${ev.id}.gpx`, "application/gpx+xml");
+  };
 
   // 給 event-extra.js（提醒、隨香、設施、預警、遠端看）用
   // ---- 沿途順道參拜：展開時才下載寺廟名冊（離線時用快取） ----
