@@ -132,13 +132,13 @@
   };
   render();
 
-  // 最近的神明聖誕
+  // 最近的神明生日
   if (window.Festivals) {
     const f = Festivals.upcoming(120)[0];
     const b = document.getElementById("fest-banner");
     if (f && b) {
       b.innerHTML = `<span style="font-size:1.8rem">🎂</span><span><b>${T.esc(f.name)}</b>　${f.days === 0 ? "就是今天！" : `還有 ${f.days} 天`}<br>
-        <span class="muted">${T.solarText(f.date)}　${T.lunar(f.date).text}　｜看全年聖誕行事曆 ›</span></span>`;
+        <span class="muted">${T.solarText(f.date)}　${T.lunar(f.date).text}　｜看全年神明生日行事曆 ›</span></span>`;
       b.hidden = false;
     }
     // 🧧 初五迎財神前 45 天到當天：首頁多一條開春求財路線的入口

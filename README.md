@@ -23,7 +23,7 @@ event.html?id=xxx     單一活動頁
 poster.html?id=xxx    A4 QR 海報（可列印或存 PDF）
 recap.html?id=xxx     活動後成果頁（照片、路線動畫回顧）
 temple.html?id=xxx    單一寺廟介紹頁（id 用名冊編號，社群資料是 osm-...）
-calendar.html         神明聖誕行事曆（可訂閱神明、加入手機行事曆）
+calendar.html         神明生日行事曆（可訂閱神明、加入手機行事曆）
 footprints.html       我的參拜足跡（存在手機，不上傳）
 routes.html           參拜路線（自動排＋我的路線＋開春求財路線 ?cr= / ?theme=caishen；路線清單在 data/caishen-routes.json）
 guide.html            拜拜指南（第一次拜拜、供品、擲筊、遶境禮儀）

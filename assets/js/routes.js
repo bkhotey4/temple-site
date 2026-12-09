@@ -36,7 +36,7 @@
       ${[...new Set(crRoutes.map(r => r.region))].map(rg => `<div class="cr-region"><b>${T.esc(rg)}</b>
         <div class="filters wrap-chips">${crRoutes.filter(r => r.region === rg).map(r => `<button class="chip" data-cr="${T.esc(r.id)}">${T.esc(r.title)}</button>`).join("")}</div></div>`).join("")}
       ${CR.note ? `<p class="muted small">${T.esc(CR.note)}</p>` : ""}
-      <a class="link-btn" href="calendar.html">📅 初五迎財神、財神聖誕加入手機行事曆 ›</a>
+      <a class="link-btn" href="calendar.html">📅 初五迎財神、財神生日加入手機行事曆 ›</a>
     </section>` : "") + `
     <section class="card">
       <h2>✨ 幫我排一條參拜路線</h2>

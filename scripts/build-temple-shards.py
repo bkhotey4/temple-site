@@ -62,7 +62,7 @@ for k in range(N):
     json.dump({"updatedAt": D.get("updatedAt"), "fields": D["fields"] + ["osm"], "rows": rs,
                "near": {r[F["id"]]: near[r[F["id"]]] for r in rs if r[F["id"]] in near}},
               open(f"data/t/{k}.json", "w", encoding="utf-8", newline="\n"), ensure_ascii=False, separators=(",", ":"))
-# 神明聖誕頁只需要「各主神有幾間廟」，不用為了這個下載整份名冊
+# 神明生日頁只需要「各主神有幾間廟」，不用為了這個下載整份名冊
 from collections import Counter
 gc = Counter((r[F["god"]] or "") for r in D["rows"])
 json.dump({"updatedAt": D.get("updatedAt"), "counts": dict(gc.most_common())},

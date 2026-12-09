@@ -6,7 +6,7 @@
   const SKEY = "builderState";
   const POI = { food: "🍱 供餐", toilet: "🚻 廁所", parking: "🅿️ 停車", firstaid: "⛑️ 醫護" };
   const STOP = { start: "起駕", stop: "停駕", rest: "午休／用餐", end: "回駕" };
-  const TYPES = ["遶境", "進香", "聖誕祝壽", "平安宴", "建醮", "迎王", "其他"];
+  const TYPES = ["遶境", "進香", "神明生日祝壽", "平安宴", "建醮", "迎王", "其他"];
 
   const blank = () => ({
     title: "", type: "遶境", region: "", start: "", end: "", summary: "", color: "#b3261e",

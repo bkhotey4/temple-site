@@ -53,7 +53,7 @@
     el.innerHTML = `<h2>🎉 全台民俗慶典（官方公告）</h2>
       <p class="muted">鹽水蜂炮、媽祖遶境、中元祭這類大型慶典，日期來自交通部觀光署公開資料。這些不是本站的活動頁，細節請點「官方資訊」。</p>
       <ul class="gf-list">${list.map(x => item(x, opts)).join("")}</ul>
-      ${d.items.length > list.length ? `<p class="muted">還有 ${d.items.length - list.length} 個，見 <a href="calendar.html#gov-fest">聖誕行事曆</a>。</p>` : ""}
+      ${d.items.length > list.length ? `<p class="muted">還有 ${d.items.length - list.length} 個，見 <a href="calendar.html#gov-fest">神明生日行事曆</a>。</p>` : ""}
       <p class="muted" style="font-size:.85rem">資料來源：<a href="${T.esc(d.sourceUrl)}" target="_blank" rel="noopener">${T.esc(d.source)}</a>（${T.esc(d.license)}），
         ${d.updatedAt ? T.solarText(new Date(d.updatedAt)) + " 更新" : ""}。日期、地點以主辦單位公告為準。</p>`;
     el.addEventListener("click", e => {
