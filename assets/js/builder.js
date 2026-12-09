@@ -317,6 +317,7 @@
       <div class="btn-row">
         <button class="btn" id="b-preview"${ok ? "" : " disabled"}>👀 預覽活動頁</button>
         <button class="btn ghost" id="b-poster"${ok ? "" : " disabled"}>🖨️ 預覽 QR 海報</button>
+        <button class="btn ghost" id="b-staff"${ok ? "" : " disabled"}>🧾 工作人員行程表</button>
         <button class="btn ghost" id="b-download"${ok ? "" : " disabled"}>⬇️ 下載資料檔</button>
         <button class="btn ghost" id="b-copy"${ok ? "" : " disabled"}>📋 複製資料</button>
       </div>
@@ -325,6 +326,7 @@
     if (!ok) return;
     const store = () => T.store.set("draftEvent", toEvent());
     el.querySelector("#b-preview").onclick = () => { store(); window.open(`event.html?id=${encodeURIComponent(eventId())}&draft=1`, "_blank"); };
+    el.querySelector("#b-staff").onclick = () => { store(); window.open(`staff.html?id=${encodeURIComponent(eventId())}&draft=1`, "_blank"); };
     el.querySelector("#b-poster").onclick = () => { store(); window.open(`poster.html?id=${encodeURIComponent(eventId())}&draft=1`, "_blank"); };
     el.querySelector("#b-download").onclick = () => T.download(JSON.stringify(toEvent(), null, 2), `${eventId()}.json`, "application/json");
     el.querySelector("#b-copy").onclick = async () => {
