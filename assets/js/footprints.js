@@ -28,7 +28,7 @@
       <h2>📒 參拜紀錄</h2>
       ${n ? `<ul class="temple-list">${all.sort((a, b) => when(b) - when(a)).map(v => `<li>
         <a href="temple.html?id=${encodeURIComponent(v.id)}"><b>${T.esc(v.name)}</b></a> <span class="badge">${T.esc(v.god || "")}</span><br>
-        <span class="muted">${T.esc(v.county || "")}　${T.esc(v.date || "")} 參拜</span></li>`).join("")}</ul>`
+        <span class="muted">${T.esc(v.county || "")}　${T.esc(v.date || "")} 參拜</span>${v.note ? `<br>📝 ${T.esc(v.note)}` : ""}</li>`).join("")}</ul>`
       : `<p>還沒有紀錄。到任何一間廟的介紹頁，按「👣 我來過了」就會點亮在這裡。</p>
          <p class="muted">小提醒：在首頁按「📍 我附近的廟」，就能找到身邊的廟。</p>`}
     </section>

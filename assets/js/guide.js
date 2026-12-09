@@ -8,7 +8,7 @@
     <section class="card hero">
       <h2>第一次去廟裡拜拜？</h2>
       <p>這裡整理台灣廟宇常見的參拜方式。<b>每間廟的習慣不一樣，到了現場請以廟方的告示和廟公、志工的說明為準。</b></p>
-      <div class="btn-row"><a class="btn ghost" href="#steps">📿 參拜順序</a><a class="btn ghost" href="#offer">🍎 供品</a><a class="btn ghost" href="#poe">🌙 擲筊求籤</a><a class="btn ghost" href="#parade">🛕 遶境禮儀</a></div>
+      <div class="btn-row"><a class="btn ghost" href="#steps">📿 參拜順序</a><a class="btn ghost" href="#offer">🍎 供品</a><a class="btn ghost" href="#poe">🌙 擲筊求籤</a><a class="btn ghost" href="#parade">🛕 遶境禮儀</a><a class="btn ghost" href="#taisui">🐉 安太歲</a></div>
     </section>
 
     <section class="card guide" id="steps">
@@ -57,10 +57,29 @@
       </ul>
     </section>
 
+    <section class="card guide" id="taisui">${taisuiHtml()}</section>
+
     <section class="card">
       <p class="muted">以上為台灣常見的民間習俗整理，僅供參考，各廟、各地做法不同。</p>
       <div class="btn-row"><a class="btn" href="index.html">⛩️ 找附近的廟</a><a class="btn ghost" href="routes.html">🗺️ 排參拜路線</a></div>
     </section>`;
+
+  function taisuiHtml() {
+    const ty = T.taisuiYear(), t = T.taisui(ty.year);
+    const yrs = a => a.map(y => `<span class="badge">${y}（${ty.year - y + 1} 歲）</span>`).join(" ");
+    return `<h2>🐉 ${t.year} 年（${t.gz}・${t.animal}年）安太歲 ${speak("taisui")}</h2>
+      <div data-text>
+      <p>民間習俗認為生肖和當年太歲相同（<b>值太歲</b>、本命年）或相對（<b>沖太歲</b>）的人，可以到廟裡「安太歲」祈求整年平安。${t.year} 年是：</p>
+      <ul>
+        <li><b>屬${t.animal}</b>（值太歲）：${yrs(t.zhiYears.slice(0, 8))}</li>
+        <li><b>屬${t.chong}</b>（沖太歲）：${yrs(t.chongYears.slice(0, 8))}</li>
+      </ul>
+      <ul>
+        <li>歲數是一般廟方用的<b>虛歲</b>。國曆 1、2 月出生的人，生肖要看出生那天是不是已經過農曆年。</li>
+        <li>有的廟也會把<b>刑、害、破</b>太歲的生肖列進去，各廟說法不同，請以廟方公告為準。</li>
+        <li>多半在<b>農曆年前到元宵</b>辦理，年底再「謝太歲」。費用、要不要本人到場，請先打電話問廟方。</li>
+      </ul></div>`;
+  }
 
   app.querySelectorAll("[data-say]").forEach(b => b.onclick = () => {
     speechSynthesis.cancel();
@@ -70,4 +89,5 @@
     const v = speechSynthesis.getVoices().find(v => /zh[-_]TW/i.test(v.lang)); if (v) u.voice = v;
     speechSynthesis.speak(u);
   });
+  if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
 })();
