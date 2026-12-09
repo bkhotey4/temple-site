@@ -3,31 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>神明聖誕行事曆｜廟會通</title>
-  <meta name="description" content="一年內的神明聖誕、節慶，農曆自動換算國曆；加上鹽水蜂炮、媽祖遶境、中元祭等全台民俗慶典日期。">
-  <meta property="og:title" content="神明聖誕行事曆｜廟會通">
-  <meta property="og:description" content="農曆自動換算國曆，一年內的神明聖誕一次看。">
+  <title>神明生日行事曆｜廟會通</title>
+  <meta name="description" content="一年內的神明生日、節慶，農曆自動換算國曆；加上鹽水蜂炮、媽祖遶境、中元祭等全台民俗慶典日期。">
+  <meta property="og:title" content="神明生日行事曆｜廟會通">
+  <meta property="og:description" content="農曆自動換算國曆，一年內的神明生日一次看。">
   <meta property="og:image" content="https://bkhotey4.github.io/temple-site/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#b3261e">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261210y">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261210z">
 </head>
 <body>
   <header class="topbar">
     <a href="index.html">‹ 全台</a>
-    <h1>📅 神明聖誕行事曆</h1>
+    <h1>📅 神明生日行事曆</h1>
     <button class="font-btn" data-font="down" aria-label="字變小">A-</button>
     <button class="font-btn" data-font="up" aria-label="字變大">A+</button>
   </header>
   <main class="wrap" id="app"><div class="card">載入中…</div></main>
-  <footer><p>聖誕日期採台灣民間常見說法，各廟可能不同，請以各廟公告為準。農曆由瀏覽器自動換算。</p></footer>
-  <script src="assets/js/config.js?v=20261210y"></script>
-  <script src="assets/js/common.js?v=20261210y"></script>
-  <script src="assets/js/festivals.js?v=20261210y"></script>
-  <script src="assets/js/official-fest.js?v=20261210y"></script>
+  <footer><p>神明生日日期採台灣民間常見說法，各廟可能不同，請以各廟公告為準。農曆由瀏覽器自動換算。</p></footer>
+  <script src="assets/js/config.js?v=20261210z"></script>
+  <script src="assets/js/common.js?v=20261210z"></script>
+  <script src="assets/js/festivals.js?v=20261210z"></script>
+  <script src="assets/js/official-fest.js?v=20261210z"></script>
   <script>
   (async function () {
     T.initFontToggle();
@@ -53,7 +53,7 @@
     const gods = [...new Set(Festivals.LIST.map(f => f.god))];
     const icsOf = fs => T.ics(fs.map(f => ({ uid: `fest-${f.m}-${f.d}-${T.ymd(f.date)[0]}`, start: f.date, allDay: true,
       title: `🎂 ${f.name}（農曆${f.m}/${f.d}）`, desc: `${T.lunar(f.date).text}\n全台主祀 ${counts[f.god] || "?"} 間\n${T.baseUrl()}calendar.html`,
-      alarms: [7 * 1440, 1440] })), "神明聖誕提醒");
+      alarms: [7 * 1440, 1440] })), "神明生日提醒");
 
     // 訂閱全台／各縣市廟會行事曆：訂閱一次，之後有新活動、改時間、取消都會自動更新
     let feeds = null;
@@ -124,14 +124,14 @@
       const next = view[0];
       app.innerHTML = `<section class="card">
           <h2>🔔 我想追的神明</h2>
-          <p class="muted">選好之後按「加入手機行事曆」，聖誕前 7 天和前 1 天手機會提醒你（一次加入 ${years} 三年份）。不用註冊、不留資料。</p>
+          <p class="muted">選好之後按「加入手機行事曆」，生日前 7 天和前 1 天手機會提醒你（一次加入 ${years} 三年份）。不用註冊、不留資料。</p>
           <div class="filters wrap-chips">${gods.map(g => `<button class="chip${subs.has(g) ? " on" : ""}" data-g="${T.esc(g)}">${T.esc(g)}</button>`).join("")}</div>
           <div class="btn-row">
             <button class="btn" id="sub-ics">📅 加入手機行事曆（3 年 ${view3.length} 個日子）</button>
             <button class="btn ghost" id="sub-clear">${subs.size ? "清除選擇（看全部）" : "目前顯示全部"}</button>
           </div>
         </section>` + subCard() + lunarCard() + (next ? `<section class="card hero">
-          <p class="temple">下一個${subs.size ? "你追的" : ""}神明聖誕</p>
+          <p class="temple">下一個${subs.size ? "你追的" : ""}神明生日</p>
           <h2>${T.esc(next.name)}</h2>
           <div class="datebox">
             <div><small>國曆</small><b>${T.solarText(next.date)}</b></div>
@@ -159,7 +159,7 @@
       document.getElementById("sub-clear").onclick = () => { subs.clear(); localStorage.setItem(SKEY, "[]"); render(); };
       bindSub();
       if (location.hash === "#lunar" && !render.jumped) { render.jumped = true; const el = document.getElementById("lunar"); if (el) el.scrollIntoView({ block: "start" }); }
-      document.getElementById("sub-ics").onclick = () => T.download(icsOf(view3), "神明聖誕提醒.ics");
+      document.getElementById("sub-ics").onclick = () => T.download(icsOf(view3), "神明生日提醒.ics");
       app.querySelectorAll("[data-one]").forEach(b => b.onclick = () => {
         const f = list[Number(b.dataset.one)];
         T.download(icsOf(list3.filter(x => x.m === f.m && x.d === f.d && x.name === f.name)), `${f.name}.ics`);

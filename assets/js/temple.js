@@ -35,7 +35,7 @@
   document.title = `${name}｜${r[F.county] || ""}${r[F.district] || ""}｜廟會通`;
   T.seo({
     canonical: url,
-    description: `${name}（${r[F.county] || ""}${r[F.district] || ""}）${r[F.god] ? "主祀" + r[F.god] + "，" : ""}地址、電話、導航、附近的廟與神明聖誕日。`,
+    description: `${name}（${r[F.county] || ""}${r[F.district] || ""}）${r[F.god] ? "主祀" + r[F.god] + "，" : ""}地址、電話、導航、附近的廟與神明生日日。`,
     jsonld: { "@context": "https://schema.org", "@type": "PlaceOfWorship", name, url,
       address: r[F.address] ? { "@type": "PostalAddress", streetAddress: r[F.address], addressRegion: r[F.county] || undefined, addressLocality: r[F.district] || undefined, addressCountry: "TW" } : undefined,
       telephone: r[F.phone] || undefined,
@@ -166,7 +166,7 @@
   };
   paint();
 
-  // 🎂 主神聖誕提醒
+  // 🎂 主神生日提醒
   if (window.Festivals) {
     const g = T.godGroup(r[F.god]);
     const fs = Festivals.upcoming(370).filter(f => f.god === g);
@@ -177,7 +177,7 @@
       // 行事曆檔放未來 3 年（農曆節日無法設每年重複）
       const fs3 = Festivals.upcoming(3 * 365 + 5).filter(x => x.god === g);
       document.getElementById("btn-fest").onclick = () => T.download(T.ics(fs3.map(x => ({ uid: `fest-${id}-${x.m}-${x.d}-${T.ymd(x.date)[0]}`, start: x.date, allDay: true,
-        title: `🙏 ${name}：${x.name}`, desc: `${T.lunar(x.date).text}\n${url}`, location: r[F.address], alarms: [7 * 1440, 1440] })), name + "聖誕"), `${name}_聖誕提醒.ics`);
+        title: `🙏 ${name}：${x.name}`, desc: `${T.lunar(x.date).text}\n${url}`, location: r[F.address], alarms: [7 * 1440, 1440] })), name + "生日"), `${name}_生日提醒.ics`);
     }
   }
 

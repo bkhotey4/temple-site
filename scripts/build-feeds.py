@@ -125,7 +125,7 @@ def lunar_feed(path, name, days, label):
             title = label(m, d, leap) + f"（農曆{mon}{DAYS[d]}）"
             L += ["BEGIN:VEVENT", f"UID:lunar-{day:%Y%m%d}-{d}@temple-site", f"DTSTAMP:{y0:%Y%m%d}T000000Z",
                   f"DTSTART;VALUE=DATE:{day:%Y%m%d}", f"DTEND;VALUE=DATE:{nx:%Y%m%d}", f"SUMMARY:{esc(title)}",
-                  f"DESCRIPTION:{esc('附近的廟：' + BASE + '/index.html' + chr(10) + '神明聖誕行事曆：' + BASE + '/calendar.html')}",
+                  f"DESCRIPTION:{esc('附近的廟：' + BASE + '/index.html' + chr(10) + '神明生日行事曆：' + BASE + '/calendar.html')}",
                   "TRANSP:TRANSPARENT",
                   "BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{esc(title)}", "TRIGGER:-PT4H", "END:VALARM", "END:VEVENT"]
             n += 1
