@@ -89,7 +89,7 @@
         ${liveBtn}
         <button class="btn ghost" id="btn-share">📤 分享 / 複製</button>
         <button class="btn ghost" id="btn-ics">📅 加入行事曆</button>
-        <a class="btn ghost" href="poster.html?id=${encodeURIComponent(ev.id)}" target="_blank">🖨️ QR 海報</a>
+        <a class="btn ghost" href="poster.html?id=${encodeURIComponent(ev.id)}" target="_blank">🖨️ 海報／LINE 圖卡</a>
         <a class="btn ghost" id="btn-watch" href="event.html?id=${encodeURIComponent(ev.id)}&mode=watch${T.params.get("now") ? "&now=" + encodeURIComponent(T.params.get("now")) : ""}">👀 外地親友看這裡</a>
       </div>
     </section>

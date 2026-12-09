@@ -7,7 +7,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261211b">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261211c">
   <style>
     body { background: #fff; }
     .poster { max-width: 680px; margin: 20px auto; padding: 32px; border: 12px double var(--brand); text-align: center; }
@@ -25,11 +25,16 @@
 <body>
   <div class="wrap no-print" style="padding-top:14px">
     <button class="btn" onclick="window.print()">🖨️ 列印 / 存成 PDF</button>
+    <button class="btn ghost" id="card-sq" disabled>📱 下載 LINE／臉書圖卡</button>
+    <button class="btn ghost" id="card-story" disabled>📲 下載限時動態直式圖</button>
+    <button class="btn ghost" id="card-share" hidden>📤 直接分享圖卡</button>
+    <p class="muted" style="margin:6px 0 0">圖卡上有 QR code，傳到 LINE 群組、貼臉書，大家掃了就看到最新時間表。</p>
   </div>
   <div class="poster" id="poster">載入中…</div>
   <script src="assets/vendor/qrcode.js"></script>
-  <script src="assets/js/config.js?v=20261211b"></script>
-  <script src="assets/js/common.js?v=20261211b"></script>
+  <script src="assets/js/config.js?v=20261211c"></script>
+  <script src="assets/js/common.js?v=20261211c"></script>
+  <script src="assets/js/share-card.js?v=20261211c"></script>
   <script>
   (async function () {
     const box = document.getElementById("poster");
@@ -49,6 +54,11 @@
       <img src="${qr.createDataURL(10, 2)}" alt="QR code">
       <div class="scan">📱 手機掃描<small>看時間表・路線地圖・交通管制・最新公告</small></div>
       <div class="foot">${T.esc(url)}<br>${T.esc(ev.credit || "")}</div>`;
+    const $ = id => document.getElementById(id);
+    $("card-sq").disabled = $("card-story").disabled = false;
+    $("card-sq").onclick = () => ShareCard.save(ev, url, false);
+    $("card-story").onclick = () => ShareCard.save(ev, url, true);
+    if (navigator.canShare) { $("card-share").hidden = false; $("card-share").onclick = async () => { if (!(await ShareCard.share(ev, url))) { ShareCard.save(ev, url, false); T.toast("這台裝置不能直接分享，已改成下載圖卡"); } }; }
   })();
   </script>
 </body>
