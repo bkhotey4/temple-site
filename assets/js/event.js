@@ -53,7 +53,10 @@
   });
   const legs = T.routeLegs(ev);              // 沿道路的各段路線（沒算過的段先用直線）
   const off = st.key === "cancelled" || st.key === "postponed";   // 取消／延期：不推估神轎位置
-  const pos = off ? null : T.palanquinAt(stops, legs);   // 神轎位置：共用函式，其他功能可傳不同時間呼叫
+  // 定點活動（煙火、晚會：ev.venue = true）沒有神轎移動，時間表是「節目表」，改顯示「現在進行到哪個節目」
+  const V = !!ev.venue;
+  const where = () => V ? venueAt(stops) : T.palanquinAt(stops, legs);
+  const pos = off ? null : where();   // 神轎位置：共用函式，其他功能可傳不同時間呼叫
 
   // ---- 公告列 ----
   renderTicker();
@@ -72,6 +75,9 @@
       ${ev.statusNote ? `<p>${T.esc(ev.statusNote)}</p>` : ""}
       <p class="muted">${ev.statusTime ? T.shortDate(new Date(ev.statusTime)) + " " + T.timeText(new Date(ev.statusTime)) + " 公告。" : ""}下面是原本的行程，僅供參考，請勿前往。</p>
     </section>` : ""}
+    ${ev.demo ? `<section class="card status-banner demo" role="note"><b>🧪 這是示範頁，不是真的活動</b>
+      <p>廟名、地址、時間、路線都是虛構的，只是讓廟方看看活動頁長什麼樣子。請不要依這頁前往。</p>
+      <a href="index.html">看真實收錄的活動 ›</a></section>` : ""}
     <section class="card hero">
       <p class="temple">🏮 ${T.esc(ev.temple.name)}｜主祀 ${T.esc(ev.temple.god || "")}</p>
       <h2>${T.esc(ev.title)}</h2>
@@ -83,7 +89,7 @@
         <div><small>農曆</small><b>${T.lunar(start).text.replace("農曆", "")}</b>${multi ? `<br><small>至 ${T.lunar(end).text.replace("農曆", "")}</small>` : ""}</div>
       </div>
       ${st.key === "soon" ? `<div class="countdown" id="countdown"></div>` : ""}
-      <div>⏰ ${T.timeText(start)} 起駕　→　${multi ? T.shortDate(end) + " " : ""}${T.timeText(end)} 結束</div>
+      <div>⏰ ${T.timeText(start)} ${V ? "開始" : "起駕"}　→　${multi ? T.shortDate(end) + " " : ""}${T.timeText(end)} 結束</div>
       ${ev.summary ? `<p>${T.esc(ev.summary)}</p>` : ""}
       <div class="btn-row">
         <a class="btn line" href="${T.lineShareUrl(surl, ev.title)}" target="_blank" rel="noopener">分享到 LINE</a>
@@ -97,7 +103,7 @@
 
     <div class="side">
     ${pos ? `<section class="card now-pos">
-      <h2>🙏 神轎現在大約在哪？</h2>
+      <h2>${V ? "🎆 現在進行到哪個節目？" : "🙏 神轎現在大約在哪？"}</h2>
       <div class="big">${T.esc(pos.text)}</div>
       <div class="sub">${T.esc(pos.sub)}</div>
       <div class="progress"><span style="width:${pos.pct}%"></span></div>
@@ -107,28 +113,28 @@
         ${pos.lngLat ? `<button class="btn small ghost" id="btn-findme">📍 在地圖上看</button>` : ""}
       </div>
       ${pos.before || pos.done ? "" : `<a class="btn small line" style="width:100%;margin-top:8px" target="_blank" rel="noopener"
-        href="${T.lineShareUrl(T.shareUrl(ev, "watch"), `【${ev.temple.name.replace(/（.*?）/, "")} ${ev.title}】${T.timeText(T.now())} 神轎${pos.text.startsWith("在") || pos.text.startsWith("「") ? "" : "："}${pos.text}。${pos.sub}（依時間表推估）`)}">📤 把神轎現在位置傳給家人（LINE）</a>`}
+        href="${T.lineShareUrl(T.shareUrl(ev, "watch"), `【${ev.temple.name.replace(/（.*?）/, "")} ${ev.title}】${T.timeText(T.now())} ${V ? "現場" : "神轎"}${pos.text.startsWith("在") || pos.text.startsWith("「") ? "" : "："}${pos.text}。${pos.sub}（依時間表推估）`)}">📤 ${V ? "把現在進行到哪傳給家人" : "把神轎現在位置傳給家人"}（LINE）</a>`}
     </section>` : ""}
 
     <section class="card">
-      <h2>🗺️ 路線地圖</h2>
+      <h2>${V ? "🗺️ 活動地點" : "🗺️ 路線地圖"}</h2>
       <div class="map-tools">
         <button class="btn small ghost" id="view-top">⬇️ 俯視</button>
         <button class="btn small ghost" id="view-tilt">🏔️ 傾斜 3D</button>
-        <button class="btn small ghost" id="view-route">🔁 看整條路線</button>
+        ${V ? "" : `<button class="btn small ghost" id="view-route">🔁 看整條路線</button>`}
         ${"serviceWorker" in navigator ? `<button class="btn small ghost" id="save-offline">📥 存離線地圖</button>` : ""}
-        <button class="btn small ghost" id="dl-gpx" title="給 Google 地球、登山、單車 App 用">🧭 下載路線檔（GPX）</button>
+        ${V ? "" : `<button class="btn small ghost" id="dl-gpx" title="給 Google 地球、登山、單車 App 用">🧭 下載路線檔（GPX）</button>`}
       </div>
       <div id="map" class="map"></div>
       <div class="legend">
-        <i>① 停駕點（點一下可導航）</i><i>🍱 供餐</i><i>🚻 廁所</i><i>🅿️ 停車</i><i>⛑️ 醫護</i><i style="color:#d32f2f">━ ━ 交通管制</i><i style="color:#b34f00">━ ━ 鞭炮／人潮</i>
+        <i>${V ? "① 活動地點（點一下可導航）" : "① 停駕點（點一下可導航）"}</i><i>🍱 供餐</i><i>🚻 廁所</i><i>🅿️ 停車</i><i>⛑️ 醫護</i><i style="color:#d32f2f">━ ━ 交通管制</i><i style="color:#b34f00">━ ━ 鞭炮／人潮</i>
       </div>
     </section>
 
     </div>
 
     <section class="card">
-      <h2>🕒 時間表</h2>
+      <h2>${V ? "🕒 節目表" : "🕒 時間表"}</h2>
       <ol class="timeline">${stops.map((s, i) => dayHead(s, i) + stopItem(s, i)).join("")}</ol>
     </section>
 
@@ -138,7 +144,7 @@
     <div id="ex-facility"></div>
     <div id="ex-warn"></div>
     <div id="ex-sources"></div>
-    ${off || !stops.length ? "" : `<details class="card along" id="along">
+    ${off || V || !stops.length ? "" : `<details class="card along" id="along">
       <summary><h2 style="display:inline">⛩️ 沿途可以順道參拜的廟</h2></summary>
       <p class="muted">遶境路線旁 300 公尺內、政府寺廟名冊上的廟，依神轎經過的順序排列。</p>
       <div id="along-list" class="muted">載入中…</div>
@@ -234,6 +240,7 @@
   const nowT = T.now();
   const stopMarkers = [];
   stops.forEach((s, idx) => {
+    if (V && idx > 0 && s.lat === stops[0].lat && s.lng === stops[0].lng) return;   // 定點活動：同一個地點只畫一個標記
     const el = document.createElement("div");
     el.className = "marker-stop" + (s.adj < nowT && pos && idx < pos.idx ? " passed" : "");
     el.textContent = idx + 1;
@@ -322,7 +329,7 @@
     const tick = () => {
       let ms = start - T.now(); if (ms < 0) ms = 0;
       const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60;
-      cd.innerHTML = `距離起駕還有 <b>${d}</b> 天 <b>${h}</b> 小時 <b>${m}</b> 分`;
+      cd.innerHTML = `距離${V ? "開始" : "起駕"}還有 <b>${d}</b> 天 <b>${h}</b> 小時 <b>${m}</b> 分`;
     };
     tick(); setInterval(tick, 30000);
   }
@@ -331,7 +338,7 @@
   // 有變動才提示「更新畫面」（不再整頁自動重新整理，看到一半的地圖和捲動位置不會跑掉）
   const simulated = !!T.params.get("now");
   if (pos && !pos.before && !pos.done && !simulated) setInterval(() => {
-    const p = T.palanquinAt(stops, legs), card = document.querySelector(".now-pos"); if (!p || !card) return;
+    const p = where(), card = document.querySelector(".now-pos"); if (!p || !card) return;
     card.querySelector(".big").textContent = p.text;
     card.querySelectorAll(".sub")[0].textContent = p.sub;
     card.querySelector(".progress span").style.width = p.pct + "%";
@@ -368,7 +375,7 @@
 
   document.getElementById("view-top").onclick = () => MapUtil.topView(map);
   document.getElementById("view-tilt").onclick = () => MapUtil.tiltView(map);
-  document.getElementById("view-route").onclick = () => fitRoute({ duration: 1000 });
+  if (!V) document.getElementById("view-route").onclick = () => fitRoute({ duration: 1000 });
 
   // ---- 存離線地圖：遶境現場人多常常沒訊號，事先把路線附近的地圖存進手機 ----
   const offBtn = document.getElementById("save-offline");
@@ -406,7 +413,7 @@
   if (offBtn && localStorage.getItem("offline:" + ev.id)) offBtn.textContent = "✅ 已存離線地圖（再按更新）";
 
   // ---- 路線檔 GPX：跟著進香走的人常用登山／單車 App 導航，匯入就有整條路線和停駕點 ----
-  document.getElementById("dl-gpx").onclick = () => {
+  if (!V) document.getElementById("dl-gpx").onclick = () => {
     const x = v => String(v == null ? "" : v).replace(/[<>&"']/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" }[c]));
     const f = n => Number(n).toFixed(6);
     const wpts = stops.map((s, i) => `<wpt lat="${f(s.lat)}" lon="${f(s.lng)}"><time>${new Date(s.eta).toISOString()}</time><name>${x(`${i + 1}. ${s.name}`)}</name><desc>${x(`預計 ${T.shortDate(new Date(s.eta))} ${T.timeText(new Date(s.eta))}${s.note ? "｜" + s.note : ""}`)}</desc></wpt>`)
@@ -487,11 +494,11 @@ ${wpts.join("\n")}
   function stopItem(s, idx) {
     let cls = "";
     if (pos) { if (idx < pos.idx) cls = "passed"; else if (idx === pos.idx && pos.atStop) cls = "current"; else if (idx === pos.nextIdx) cls = "next"; }
-    const TAG = { start: "起駕", end: "回駕", rest: "休息・供餐", stop: "停駕" };
+    const TAG = V ? { start: "開場", end: "結束", rest: "中場", stop: "節目" } : { start: "起駕", end: "回駕", rest: "休息・供餐", stop: "停駕" };
     return `<li class="${cls}" data-stop="${idx}" title="點一下在地圖上看">
       <span class="dot">${idx + 1}</span>
       <div class="time">${multi ? T.shortDate(s.adj) + " " : ""}${T.timeText(s.adj)}${delay && idx > 0 ? `<del>${T.timeText(s.orig)}</del>` : ""}</div>
-      <div class="name">${T.esc(s.name)}<span class="tag">${TAG[s.type] || "停駕"}</span></div>
+      <div class="name">${T.esc(s.name)}<span class="tag">${TAG[s.type] || TAG.stop}</span></div>
       ${s.note ? `<div class="note">${T.esc(s.note)}</div>` : ""}
       <div class="stop-acts"><a class="nav" href="${T.navUrl(s.lat, s.lng)}" target="_blank" rel="noopener">🧭 導航</a>
       <button class="link-btn" data-fly="${idx}">🗺️ 地圖</button>
@@ -519,5 +526,19 @@ ${wpts.join("\n")}
     d.textContent = msg;
     d.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:12px 18px;border-radius:12px;z-index:99;font-size:1rem";
     document.body.appendChild(d); setTimeout(() => d.remove(), 2500);
+  }
+
+  // 定點活動：依節目表找出現在進行的節目（和 T.palanquinAt 回傳一樣的格式，lngLat 為 null，地圖不畫神轎）
+  function venueAt(list) {
+    if (!list || list.length < 2) return null;
+    const t = T.now().getTime(), at = s => s.adj.getTime();
+    const first = at(list[0]), last = at(list[list.length - 1]);
+    if (t < first) { const d = T.relDays(list[0].adj);
+      return { idx: -1, nextIdx: 0, pct: 0, lngLat: null, before: true, atStop: false, text: "還沒開始", sub: `${d > 0 ? d + " 天後，" : "今天 "}${T.timeText(list[0].adj)} 開始：${list[0].name}` }; }
+    if (t >= last) return { idx: list.length, nextIdx: -1, pct: 100, lngLat: null, done: true, atStop: false, text: "活動已結束", sub: "感謝大家參與，回程注意安全！" };
+    let i = 0; while (i < list.length - 2 && at(list[i + 1]) <= t) i++;
+    const nx = list[i + 1], mins = Math.round((at(nx) - t) / 60000);
+    return { idx: i, nextIdx: i + 1, pct: Math.round((t - first) / (last - first) * 100), lngLat: null, atStop: true,
+      text: `正在進行：${list[i].name}`, sub: `下一段「${nx.name}」約 ${T.timeText(nx.adj)}（${mins >= 60 ? Math.floor(mins / 60) + " 小時 " : ""}${mins % 60} 分鐘後）` };
   }
 })();

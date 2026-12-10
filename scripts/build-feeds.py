@@ -154,7 +154,12 @@ def gov_feed():
     L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//temple-site//feeds//TW", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
          "X-WR-CALNAME:全台民俗慶典（觀光署公告・廟會通）", "X-WR-TIMEZONE:Asia/Taipei", "REFRESH-INTERVAL;VALUE=DURATION:P1D", "X-PUBLISHED-TTL:P1D"]
     n = 0
-    for x in d.get("items", []):
+    # 本站人工查證的大型廟會（data/major-fests.json，觀光署沒收的）也一起放進訂閱
+    try:
+        extra = [dict(x, curated=True) for x in json.load(open("data/major-fests.json", encoding="utf-8")).get("items", [])]
+    except Exception:
+        extra = []
+    for x in d.get("items", []) + extra:
         try:
             s = datetime.fromisoformat(x["start"]).astimezone(TW)
             e = datetime.fromisoformat(x.get("end") or x["start"]).astimezone(TW)
@@ -164,7 +169,7 @@ def gov_feed():
         # 結束寫「當天 00:00」代表那天整天都有（和網頁的算法一樣）
         last = e.date() if not (e.hour == 0 and e.minute == 0 and e.date() > s.date()) else e.date()
         if last < (now - timedelta(days=30)).date(): continue
-        desc = (x.get("desc") or "") + ("\n" + x["url"] if x.get("url") else "") + "\n資料來源：交通部觀光署（日期以主辦單位公告為準）"
+        desc = (x.get("desc") or "") + ("\n" + x["url"] if x.get("url") else "") + ("\n本站查證：" + x.get("basis", "") + "；來源 " + x.get("srcName", "") if x.get("curated") else "\n資料來源：交通部觀光署") + "（日期以主辦單位公告為準）"
         L += ["BEGIN:VEVENT", f"UID:gov-fest-{x['id']}@temple-site", f"DTSTAMP:{now.astimezone(timezone.utc):%Y%m%dT%H%M%SZ}",
               f"DTSTART;VALUE=DATE:{s.date():%Y%m%d}", f"DTEND;VALUE=DATE:{last + timedelta(days=1):%Y%m%d}",
               f"SUMMARY:{esc('🎉 ' + x['name'])}", f"DESCRIPTION:{esc(desc)}", f"LOCATION:{esc(x.get('address') or x.get('city') or '')}", "TRANSP:TRANSPARENT"]

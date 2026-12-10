@@ -3,7 +3,7 @@ name: Build calendar feeds
 on:
   push:
     branches: [main]
-    paths: ["data/events.json", "data/announcements.json", "scripts/build-feeds.py", "data/festivals.json"]
+    paths: ["data/events.json", "data/announcements.json", "scripts/build-feeds.py", "data/festivals.json", "data/major-fests.json"]
   workflow_dispatch: {}
 concurrency: { group: data-update, cancel-in-progress: false }
 permissions:

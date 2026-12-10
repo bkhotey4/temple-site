@@ -1,11 +1,15 @@
 {
- "updatedAt": "2026-12-10T00:42:56+08:00",
+ "updatedAt": "2026-12-10T21:45:05+08:00",
  "lunar": [
   "lunar-1-15",
   "lunar-2-16"
  ],
- "govFest": 12,
- "all": 0,
- "events": [],
- "counties": {}
+ "govFest": 14,
+ "all": 1,
+ "events": [
+  "luermen-fireworks-2027"
+ ],
+ "counties": {
+  "臺南市": 1
+ }
 }

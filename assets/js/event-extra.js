@@ -18,7 +18,7 @@
       const box = document.createElement("section");
       box.className = "card";
       box.innerHTML = `<h2>👀 外地親友看熱鬧</h2>
-        <p class="muted">這個畫面專門給不在現場的家人朋友：神轎大概到哪、最新消息、現場照片。進行中每 5 分鐘自動更新。</p>
+        <p class="muted">這個畫面專門給不在現場的家人朋友：${ev.venue ? "節目進行到哪" : "神轎大概到哪"}、最新消息、現場照片。進行中每 5 分鐘自動更新。</p>
         ${/^https:\/\//.test(ev.liveUrl || "") && T.eventStatus(ev).key === "live" ? `<p><a class="btn live-btn" href="${T.esc(ev.liveUrl)}" target="_blank" rel="noopener">🔴 看廟方直播</a></p>` : ""}
         ${anns.length ? `<h3>📢 最新消息</h3><ul class="ann-list">${anns.slice(0, 5).map(a => `<li><span class="when">${T.shortDate(new Date(a.time))} ${T.timeText(new Date(a.time))}</span> ${T.esc(a.text)}${T.annSrc(a)}</li>`).join("")}</ul>` : ""}
         ${photos.length ? `<h3>📷 現場照片</h3><div class="gallery">${photos.map(p => `<figure><img loading="lazy" src="${T.esc(p.src)}" alt=""><figcaption>${p.time ? T.timeText(new Date(p.time)) + " " : ""}${T.esc(p.caption || "")}</figcaption></figure>`).join("")}</div>` : ""}
@@ -33,6 +33,8 @@
     // 活動取消／延期：不提醒、不顯示會合點與現場設施
     if (ev.status) return;
 
+    // 定點活動（煙火、晚會，ev.venue）沒有神轎移動：不顯示轎到前提醒、加入隨香
+    if (!ev.venue) (() => {
     // ========== 1. 轎到前提醒 ==========
     const KEY = "remind:" + ev.id;
     const saved = JSON.parse(localStorage.getItem(KEY) || "null");
@@ -214,12 +216,13 @@
         desc: `${e.label}\n預計 ${T.timeText(e.time)}（依時間表推估，實際以現場為準）\n${C.url}`, url: C.url, location: target.type === "stop" ? stops[target.idx].name : "", alarms: [m] }]), `轎到提醒_${ev.id}.ics`);
       save({ ics: true });
     };
+    })();
 
     // ========== 2. 哪裡可以加入隨香 ==========
     const parks = (ev.pois || []).filter(p => p.type === "parking");
     let joins = stops.filter(s => s.join);
     if (!joins.length) joins = stops.filter(s => s.type === "stop" || s.type === "rest");
-    if (joins.length) {
+    if (joins.length && !ev.venue) {
       $("ex-join").innerHTML = `<section class="card">
         <h2>🙋 哪裡可以加入隨香</h2>
         <p class="muted">外地來的信眾可以在這些點會合、加入隊伍。</p>
