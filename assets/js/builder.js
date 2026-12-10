@@ -85,7 +85,9 @@
         s.join ? { join: true, joinNote: (s.joinNote || "").trim() } : {})),
       pois: S.pois.map(p => ({ type: p.type, name: p.name.trim(), lat: p.lat, lng: p.lng, note: p.note.trim() })),
       traffic: S.traffic.map(x => Object.assign({ road: x.road.trim(), time: x.time.trim(), detour: x.detour.trim() },
-        x.source.trim() ? { source: { title: x.sourceTitle?.trim() || "原始公告", url: x.source.trim() } } : {})),
+        x.source.trim() ? { source: { title: x.sourceTitle?.trim() || "原始公告", url: x.source.trim() } } : {},
+        // 從舊活動帶進來的鞭炮／人潮提醒和路段線條，原樣保留
+        x.kind ? { kind: x.kind } : {}, x.note ? { note: x.note } : {}, Array.isArray(x.path) && x.path.length > 1 ? { path: x.path } : {})),
       sources: S.sources.filter(x => x.url.trim()).map(x => ({ kind: x.kind, name: x.name.trim(), url: x.url.trim() })),
       ...((S.liveCsv || "").trim() ? { liveCsv: S.liveCsv.trim() } : {}),
       ...((S.liveUrl || "").trim() ? { liveUrl: S.liveUrl.trim() } : {}),
@@ -296,7 +298,7 @@
     document.getElementById("sec-traffic").innerHTML = `<h2>🚧 交通管制（選填）</h2>
       <p class="muted">請附上警察局或公所的原始公告連結，信眾才知道是官方消息。</p>
       ${S.traffic.map((x, i) => `<div class="b-row">
-        <div class="b-head"><b>管制 ${i + 1}</b><button class="btn small ghost" data-del="traffic" data-i="${i}" aria-label="刪除">✖️</button></div>
+        <div class="b-head"><b>${x.kind === "firecracker" ? "🧨 鞭炮提醒" : x.kind === "crowd" ? "👥 人潮提醒" : "管制"} ${i + 1}</b><button class="btn small ghost" data-del="traffic" data-i="${i}" aria-label="刪除">✖️</button></div>
         <label class="field">路段 ${inp(`traffic.${i}.road`, x.road, "例如：海佃路三段")}</label>
         <label class="field">時間 ${inp(`traffic.${i}.time`, x.time, "例如：2/21 08:00–10:00")}</label>
         <label class="field">替代道路 ${inp(`traffic.${i}.detour`, x.detour, "例如：改走安和路")}</label>
@@ -349,7 +351,7 @@
       if (s.eta && S.start && S.end && (s.eta < S.start || s.eta > S.end)) warn.push(`第 ${i + 1} 站的時間不在活動時間內`);
     });
     S.pois.forEach((p, i) => { if (!p.name.trim() || !p.lat) warn.push(`設施 ${i + 1} 缺名稱或位置`); });
-    S.traffic.forEach((x, i) => { if (!x.source.trim()) warn.push(`管制 ${i + 1} 建議附上原始公告連結`); });
+    S.traffic.forEach((x, i) => { if (!x.kind && !x.source.trim()) warn.push(`管制 ${i + 1} 建議附上原始公告連結`); });
     const lc = (S.liveCsv || "").trim();
     if (lc && !/^https:\/\/docs\.google\.com\/spreadsheets\/.+(output|format)=csv/.test(lc)) warn.push("公告試算表網址看起來不是「發布到網路 → CSV」的網址，請再確認一次");
     if ((S.liveUrl || "").trim() && !/^https:\/\//.test(S.liveUrl.trim())) warn.push("直播網址要用 https:// 開頭");
@@ -424,7 +426,8 @@
         join: !!x.join, joinNote: x.joinNote || "", lat: x.lat ?? null, lng: x.lng ?? null })),
       pois: (ev.pois || []).map(x => ({ type: POI[x.type] ? x.type : "food", name: x.name || "", note: x.note || "", lat: x.lat ?? null, lng: x.lng ?? null })),
       traffic: (ev.traffic || []).map(x => ({ road: x.road || "", time: x.time || "", detour: x.detour || "",
-        source: (x.source && x.source.url) || "", sourceTitle: (x.source && x.source.title) || "" })),
+        source: (x.source && x.source.url) || "", sourceTitle: (x.source && x.source.title) || "",
+        ...(x.kind ? { kind: x.kind } : {}), ...(x.note ? { note: x.note } : {}), ...(Array.isArray(x.path) ? { path: x.path } : {}) })),
       sources: (ev.sources || []).map(x => ({ kind: SRC[x.kind] ? x.kind : "other", name: x.name || "", url: x.url || "" })),
       firstNote: "", liveCsv: days ? "" : (ev.liveCsv || ""), liveUrl: days ? "" : (ev.liveUrl || ""), legCache: {}
     });
