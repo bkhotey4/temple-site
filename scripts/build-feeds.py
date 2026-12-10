@@ -13,7 +13,7 @@ os.chdir(ROOT)
 cfg = open("assets/js/config.js", encoding="utf-8").read()
 BASE = (sys.argv[1] if len(sys.argv) > 1 else (re.search(r'publicBaseUrl:\s*"([^"]*)"', cfg) or [None, ""])[1]).rstrip("/")
 if not BASE.startswith("http"):
-    BASE = "https://bkhotey4.github.io/temple-site"
+    BASE = "https://taiwan-indie-lab.github.io/temple-site"
 
 events = json.load(open("data/events.json", encoding="utf-8"))["events"]
 try:

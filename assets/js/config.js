@@ -3,7 +3,7 @@ window.SITE_CONFIG = {
   siteName: "廟會通｜宮廟活動公告",
   // 正式上線後的網址（GitHub Pages / Cloudflare Pages），用於分享連結與 QR
   // 留空 = 自動使用目前網址
-  publicBaseUrl: "https://bkhotey4.github.io/temple-site",
+  publicBaseUrl: "https://taiwan-indie-lab.github.io/temple-site",
   // 地圖底圖（OpenFreeMap，免費、免金鑰，支援 3D 建物）
   mapStyle: "https://tiles.openfreemap.org/styles/liberty",
   // 舊做法：全站共用一張 Google 試算表（所有廟都要能編輯同一張，不建議）
