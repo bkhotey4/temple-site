@@ -74,6 +74,10 @@ img { max-width: 100%; }
 .status-banner.postponed { border-color: #ef6c00; background: #fff8f0; }
 .status-banner b { font-size: 1.25rem; color: #b71c1c; }
 .status-banner.postponed b { color: #a84300; }
+.status-banner.demo { border-color: #1f4fa8; background: #eef3ff; }
+.status-banner.demo b { color: #1f4fa8; }
+.event-card.demo { opacity: .82; border-left-style: dashed; }
+.demo-sep { border: 1px dashed #1f4fa8; background: #f4f7ff; }
 .status-banner p { margin: 6px 0 0; }
 .badge.demo { background: #e3ecff; color: #1f4fa8; }
 /* 閃爍改用外圈光暈，不讓文字變淡（文字對比要夠，長輩才看得清楚） */
@@ -142,6 +146,7 @@ img { max-width: 100%; }
 }
 .marker-temple.live { background: #e53935; animation: pulse 1.6s infinite; }
 .marker-temple.done { background: #8d8d8d; }
+.marker-temple.demo { background: #7d8aa6; opacity: .85; animation: none; }
 .marker-temple.cancelled, .marker-temple.postponed { background: #8d8d8d; text-decoration: line-through; }
 .maplibregl-popup-content { font-size: 16px; line-height: 1.5; border-radius: 12px; padding: 12px 14px; }
 .maplibregl-popup-content a { font-weight: 700; }

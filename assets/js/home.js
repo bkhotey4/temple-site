@@ -22,14 +22,15 @@
   for (const ev of events) {
     const st = T.eventStatus(ev);
     const el = document.createElement("div");
-    el.className = "marker-temple " + st.key;
-    el.textContent = (st.key === "live" ? "🔴 " : "🏮 ") + ev.temple.name.replace(/（.*?）/, "");
+    el.className = "marker-temple " + st.key + (ev.demo ? " demo" : "");
+    // 範例活動標「範例」、灰色，避免和同一天、同一區的真實活動（例如安南區元宵）搞混
+    el.textContent = (ev.demo ? "🧪 範例｜" : st.key === "live" ? "🔴 " : "🏮 ") + ev.temple.name.replace(/（.*?）/, "");
     const s = new Date(ev.start);
     const popup = new maplibregl.Popup({ offset: 18 }).setHTML(`
       <b>${T.esc(ev.title)}</b><br>
       ${T.esc(ev.temple.name)}<br>
       ${T.solarText(s)}　${T.lunar(s).text}<br>
-      <span class="badge ${st.key}">${st.label}</span><br>
+      <span class="badge ${st.key}">${st.label}</span>${ev.demo ? ' <span class="badge demo">示範資料・不是真的活動</span>' : ""}<br>
       <a href="event.html?id=${encodeURIComponent(ev.id)}${keepNow()}">看活動詳情 ›</a>`);
     new maplibregl.Marker({ element: el }).setLngLat([ev.temple.lng, ev.temple.lat]).setPopup(popup).addTo(map);
   }
@@ -91,6 +92,9 @@
     // 取消／延期的排到最後（還是列出來，讓人知道不用去）
     const off = ev => /^(cancelled|postponed)$/.test(T.eventStatus(ev).key);
     rows = rows.filter(ev => !off(ev)).concat(rows.filter(off));
+    // 範例活動一律排在真實活動後面，前面加一行說明
+    const real = rows.filter(ev => !ev.demo), demos = rows.filter(ev => ev.demo);
+    rows = real.concat(demos);
     let pre = "";
     if (cur === "weekend") {
       const fs = window.Festivals ? Festivals.upcoming(10).filter(f => f.date >= ws && f.date < we) : [];
@@ -98,7 +102,7 @@
         ${fs.length ? `<br>🎂 這個週末有：${fs.map(f => `<b>${T.esc(f.name)}</b>`).join("、")}` : ""}
         ${rows.length ? "" : "<br>這個週末還沒有收錄的廟會活動。"}</div>`;
     }
-    listEl.innerHTML = pre + (rows.length ? rows.map(card).join("") : cur === "weekend" ? "" : (q ? `<div class="card muted">「${T.esc(q)}」沒有廟會活動，下方是<b>全台寺廟</b>的搜尋結果 ↓</div>` : `<div class="card">目前沒有符合的活動。</div>`));
+    listEl.innerHTML = pre + (rows.length ? real.map(card).join("") + (demos.length ? `<div class="card muted demo-sep">🧪 <b>以下是範例活動，不是真的</b>：用來示範活動頁長什麼樣子，廟名、地址、時間都是虛構的，請不要前往。</div>` + demos.map(card).join("") : "") : cur === "weekend" ? "" : (q ? `<div class="card muted">「${T.esc(q)}」沒有廟會活動，下方是<b>全台寺廟</b>的搜尋結果 ↓</div>` : `<div class="card">目前沒有符合的活動。</div>`));
     listEl.querySelectorAll("[data-fly]").forEach(b => b.addEventListener("click", e => {
       e.preventDefault();
       const ev = events.find(x => x.id === b.dataset.fly);
@@ -111,9 +115,9 @@
     const s = new Date(ev.start), e = new Date(ev.end), st = T.eventStatus(ev);
     const multi = T.shortDate(s) !== T.shortDate(e);
     const color = (ev.theme && ev.theme.color) || "";
-    return `<a class="card event-card" style="border-left-color:${T.esc(color)}" href="${st.key === "done" && ev.recap && ev.recap.published ? "recap" : "event"}.html?id=${encodeURIComponent(ev.id)}${keepNow()}">
+    return `<a class="card event-card${ev.demo ? " demo" : ""}" style="border-left-color:${T.esc(color)}" href="${st.key === "done" && ev.recap && ev.recap.published ? "recap" : "event"}.html?id=${encodeURIComponent(ev.id)}${keepNow()}">
       <span class="badge ${st.key}">${st.label}</span> <span class="badge">${T.esc(ev.type)}</span>
-      ${ev.demo ? '<span class="badge demo">示範</span>' : ""}
+      ${ev.demo ? '<span class="badge demo">示範資料・非真實活動</span>' : ""}
       ${here ? `<span class="badge">📍 ${T.distText(T.distM(here, [ev.temple.lng, ev.temple.lat]))}</span>` : ""}
       <h3>${T.esc(ev.title)}</h3>
       <div class="meta">🏮 ${T.esc(ev.temple.name)}｜${T.esc(ev.region)}</div>

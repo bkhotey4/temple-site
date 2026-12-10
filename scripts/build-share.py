@@ -55,7 +55,7 @@ def make_image(ev, path):
     d.text((80, 330), date_text(ev), font=fit(d, date_text(ev), 56, W - 160), fill="#ffffff")
     if ev.get("region"):
         d.text((80, 410), ev["region"], font=fit(d, ev["region"], 48, W - 160), fill="#ffe7c2")
-    d.text((80, 520), "廟會通｜路線・神轎大約到哪・交管", font=ImageFont.truetype(FONT, 36), fill="#ffe08a")
+    d.text((80, 520), "廟會通｜節目時間・地點・交通" if ev.get("venue") else "廟會通｜路線・神轎大約到哪・交管", font=ImageFont.truetype(FONT, 36), fill="#ffe08a")
     im.save(path, optimize=True)
 
 os.makedirs("s", exist_ok=True)

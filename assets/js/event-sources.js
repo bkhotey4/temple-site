@@ -4,7 +4,7 @@
   const start = () => run(window.__EV);
   if (window.__EV) start(); else window.addEventListener("ev-ready", start, { once: true });
 
-  const KIND = { temple: "⛩️ 廟方", district: "🏛️ 區公所／鄉鎮公所", village: "🏘️ 里辦公處", police: "🚓 警察局／分局", gov: "🏢 縣市政府", other: "🔗 其他" };
+  const KIND = { temple: "⛩️ 廟方", district: "🏛️ 區公所／鄉鎮公所", village: "🏘️ 里辦公處", police: "🚓 警察局／分局", gov: "🏢 縣市政府", news: "📰 新聞報導", other: "🔗 其他" };
 
   function ago(ms) {
     const m = Math.round(ms / 60000);

@@ -7,4 +7,31 @@ X-WR-CALNAME:全台廟會遶境（廟會通）
 X-WR-TIMEZONE:Asia/Taipei
 REFRESH-INTERVAL;VALUE=DURATION:PT12H
 X-PUBLISHED-TTL:PT12H
+BEGIN:VEVENT
+UID:luermen-fireworks-2027@temple-site
+DTSTAMP:20261210T134505Z
+DTSTART:20270220T114500Z
+DTEND:20270220T140000Z
+SUMMARY:正統鹿耳門聖母廟 2027 元宵「花火迎春」高空煙火
+DESCRIPTION:廟方已公告：2027 年元宵節（2/20 星期六）晚上
+ 舉行花火迎春，有七彩高空煙火和無人機表演。下面的
+ 節目時間是參考 2026 年的流程，暫定，正式時程以廟方
+ 公告為準。\n\n即時位置、交管、公告：https://bkhotey4.githu
+ b.io/temple-site/event.html?id=luermen-fireworks-2027\n\n預定行程：\n
+ 02/20 19:45 無人機表演＋環廟高空煙火\n02/20 20:05 第一梯次
+ 蜂炮（6 組）\n02/20 20:45 第一輪高空煙火\n02/20 21:00 第二
+ 梯次蜂炮（6 組）\n02/20 21:40 第二輪高空煙火\n02/20 21:55 
+ 散場
+LOCATION:臺南市安南區城安路160號
+URL:https://bkhotey4.github.io/temple-site/event.html?id=luermen-fireworks-
+ 2027
+STATUS:CONFIRMED
+GEO:23.06683;120.1273
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:正統鹿耳門聖母廟 2027 元宵「花火迎春」高空煙
+ 火
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
 END:VCALENDAR
