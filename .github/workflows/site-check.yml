@@ -26,3 +26,4 @@ jobs:
           sleep 2
           node tests/smoke.mjs
           node tests/a11y.mjs
+          node tests/offline.mjs
