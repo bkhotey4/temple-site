@@ -102,6 +102,9 @@
   <script src="assets/js/config.js?v=20261211r"></script>
   <script src="assets/js/common.js?v=20261211r"></script>
   <script>
+    // 手機上看：整張 A4 縮小到螢幕寬（列印時不受影響）
+    const fit = () => document.querySelectorAll(".sheet").forEach(el => { el.style.zoom = ""; const w = el.offsetWidth + 16; el.style.zoom = innerWidth < w ? (innerWidth / w).toFixed(3) : ""; });
+    fit(); addEventListener("resize", fit); addEventListener("beforeprint", () => document.querySelectorAll(".sheet").forEach(el => el.style.zoom = "")); addEventListener("afterprint", fit);
     const qr = (id, url) => { const q = qrcode(0, "M"); q.addData(url); q.make(); document.getElementById(id).src = q.createDataURL(8, 1); };
     qr("qr-demo", T.baseUrl() + "event.html?id=annan-lantern-2027");
     if (T.CFG.contactUrl) { qr("qr-contact", T.CFG.contactUrl); document.getElementById("qr-contact-label").textContent = "加 LINE 聯絡我們"; }

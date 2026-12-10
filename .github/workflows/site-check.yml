@@ -27,3 +27,4 @@ jobs:
           node tests/smoke.mjs
           node tests/a11y.mjs
           node tests/offline.mjs
+          node tests/sweep.mjs
