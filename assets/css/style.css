@@ -76,7 +76,7 @@ img { max-width: 100%; }
 .status-banner.postponed b { color: #a84300; }
 .status-banner.demo { border-color: #1f4fa8; background: #eef3ff; }
 .status-banner.demo b { color: #1f4fa8; }
-.event-card.demo { opacity: .82; border-left-style: dashed; }
+.event-card.demo { border-left-style: dashed; background: #fbfcff; }
 .demo-sep { border: 1px dashed #1f4fa8; background: #f4f7ff; }
 .status-banner p { margin: 6px 0 0; }
 .badge.demo { background: #e3ecff; color: #1f4fa8; }
@@ -146,7 +146,7 @@ img { max-width: 100%; }
 }
 .marker-temple.live { background: #e53935; animation: pulse 1.6s infinite; }
 .marker-temple.done { background: #8d8d8d; }
-.marker-temple.demo { background: #7d8aa6; opacity: .85; animation: none; }
+.marker-temple.demo { background: #4a5570; animation: none; }
 .marker-temple.cancelled, .marker-temple.postponed { background: #8d8d8d; text-decoration: line-through; }
 .maplibregl-popup-content { font-size: 16px; line-height: 1.5; border-radius: 12px; padding: 12px 14px; }
 .maplibregl-popup-content a { font-weight: 700; }
