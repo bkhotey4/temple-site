@@ -54,6 +54,8 @@
     <section class="card"><p class="muted">在任何一間廟的介紹頁按「⭐ 加入我的參拜路線」，就會出現在「我的路線」。</p>
       <a class="btn ghost" href="guide.html">🙏 第一次拜拜？看拜拜指南</a></section>`;
 
+  // 有收藏的廟、又不是從財神路線連過來：「我的路線」放最上面，不用捲過財神路線和排路線
+  if (current.length && crWanted === null) app.prepend(document.getElementById("route-card"));
   const map = MapUtil.createMap("map", { bounds: MapUtil.twBounds(), pitch: 40, bearing: 0 });
   let markers = [];
 

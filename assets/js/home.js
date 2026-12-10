@@ -88,6 +88,9 @@
       (!q || T.matchQ([ev.title, ev.temple.name, ev.region, ev.type, ev.temple.god].join(" "), ev.temple.god, q)));
     if (fly && rows.length) MapUtil.fitPoints(map, rows.map(ev => [ev.temple.lng, ev.temple.lat]), { maxZoom: 12, duration: 1200 });
     if (here) rows = rows.slice().sort((a, b) => T.distM(here, [a.temple.lng, a.temple.lat]) - T.distM(here, [b.temple.lng, b.temple.lat]));
+    // 取消／延期的排到最後（還是列出來，讓人知道不用去）
+    const off = ev => /^(cancelled|postponed)$/.test(T.eventStatus(ev).key);
+    rows = rows.filter(ev => !off(ev)).concat(rows.filter(off));
     let pre = "";
     if (cur === "weekend") {
       const fs = window.Festivals ? Festivals.upcoming(10).filter(f => f.date >= ws && f.date < we) : [];

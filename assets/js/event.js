@@ -89,8 +89,8 @@
         <a class="btn line" href="${T.lineShareUrl(surl, ev.title)}" target="_blank" rel="noopener">分享到 LINE</a>
         ${liveBtn}
         <button class="btn ghost" id="btn-share">📤 分享 / 複製</button>
-        <button class="btn ghost" id="btn-ics">📅 加入行事曆</button>
-        <a class="btn ghost" href="poster.html?id=${encodeURIComponent(ev.id)}" target="_blank">🖨️ 海報／LINE 圖卡</a>
+        <button class="btn ghost" id="btn-ics"${off ? " hidden" : ""}>📅 加入行事曆</button>
+        <a class="btn ghost"${off ? " hidden" : ""} href="poster.html?id=${encodeURIComponent(ev.id)}" target="_blank">🖨️ 海報／LINE 圖卡</a>
         <a class="btn ghost" id="btn-watch" href="event.html?id=${encodeURIComponent(ev.id)}&mode=watch${T.params.get("now") ? "&now=" + encodeURIComponent(T.params.get("now")) : ""}">👀 外地親友看這裡</a>
       </div>
     </section>
