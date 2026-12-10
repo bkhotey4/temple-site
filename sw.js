@@ -2,14 +2,18 @@
    - 網頁和 data/：先上網抓最新的，抓不到（或 4 秒沒回應）才用手機裡存的（這份存檔網站改版也不清掉）
    - 其他檔案（程式、圖示）：先用手機裡存的，同時在背景更新（下次打開就是新的）
    - 地圖圖磚：看過的區域存起來，最多約 3000 張 */
-const VER = "20261211q";
+const VER = "20261211r";
 const CORE = "tn-core-" + VER, RUN = "tn-run-" + VER, TILES = "tn-tiles";
 // 看過的網頁和資料（寺廟分檔、活動資料…）另外放一個不跟版本走的快取：網站更新後，看過的廟離線照樣打得開
 const DATA = "tn-data";
 const PRECACHE = ["index.html", "event.html", "calendar.html", "guide.html", "temple.html", "404.html",
   "data/events.json", "data/announcements.json", "data/festivals.json",
   "assets/vendor/maplibre-gl.js", "assets/vendor/maplibre-gl.css", "assets/vendor/qrcode.js",
-  "assets/icons/icon-192.png", "assets/icons/icon.svg", "manifest.webmanifest"];
+  "assets/icons/icon-192.png", "assets/icons/icon.svg", "manifest.webmanifest"]
+  // 上面幾頁用到的程式和樣式也先存：只開過首頁的人，到現場沒訊號時活動頁照樣打得開
+  .concat(["css/style.css", "js/config.js", "js/common.js", "js/maputil.js", "js/festivals.js", "js/official-fest.js", "js/home.js", "js/temples.js",
+    "js/event.js", "js/event-extra.js", "js/event-sources.js", "js/event-weather.js", "js/companion.js", "js/guide.js", "js/temple.js"]
+    .map(f => "assets/" + f + "?v=" + VER));
 const TILE_HOSTS = ["tiles.openfreemap.org", "elevation-tiles-prod.s3.amazonaws.com", "s3.amazonaws.com"];
 
 self.addEventListener("install", e => {
