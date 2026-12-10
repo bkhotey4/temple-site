@@ -15,7 +15,7 @@ events.json 的 legs[i] = 第 i 站 → 第 i+1 站的座標 [[lng,lat], ...]，
 import json, math, re, sys, time, urllib.request, urllib.error
 
 OSRM = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/{a};{b}?overview=full&geometries=geojson"
-UA = "temple-site-route-builder/1.0 (+https://github.com/bkhotey4/temple-site)"
+UA = "temple-site-route-builder/1.0 (+https://github.com/taiwan-indie-lab/temple-site)"
 MATCH_M = 15        # 跟網頁 T.routeLegs 一樣：頭尾離站點 15 公尺內才算對得上
 DETOUR_MAX = 4.0    # 路線長度超過直線距離 4 倍（而且多出 1 公里以上），多半是點錯位置或過不了河，改用直線
 

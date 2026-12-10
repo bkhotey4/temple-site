@@ -11,7 +11,7 @@ from datetime import date
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 cfg = open("assets/js/config.js", encoding="utf-8").read()
-BASE = ((re.search(r'publicBaseUrl:\s*"([^"]*)"', cfg) or [None, ""])[1] or "https://bkhotey4.github.io/temple-site").rstrip("/")
+BASE = ((re.search(r'publicBaseUrl:\s*"([^"]*)"', cfg) or [None, ""])[1] or "https://taiwan-indie-lab.github.io/temple-site").rstrip("/")
 SLUG = {"臺北市": "taipei", "新北市": "new-taipei", "基隆市": "keelung", "桃園市": "taoyuan", "新竹市": "hsinchu-city", "新竹縣": "hsinchu-county",
         "苗栗縣": "miaoli", "臺中市": "taichung", "彰化縣": "changhua", "南投縣": "nantou", "雲林縣": "yunlin", "嘉義市": "chiayi-city",
         "嘉義縣": "chiayi-county", "臺南市": "tainan", "高雄市": "kaohsiung", "屏東縣": "pingtung", "宜蘭縣": "yilan", "花蓮縣": "hualien",
