@@ -362,11 +362,16 @@
   function matchQ(hay, god, q) {
     const norm = x => String(x || "").replace(/台/g, "臺").replace(S2T_RE, ch => S2T[ch]).toLowerCase();
     const H = norm(hay), g = godGroup(god || "");
-    return norm(q).split(/\s+/).filter(Boolean).every(t => {
-      if (H.includes(t)) return true;
-      const tg = godGroup(t);
-      return tg !== t && tg === g;
-    });
+    const isGod = t => { const tg = godGroup(t); return tg !== t && tg === g; };
+    const tok = t => H.includes(t) || isGod(t);
+    // 沒打空白也找得到：「鹿港天后宮」＝「鹿港」＋「天后宮」、「北港媽祖」＝「北港」＋「媽祖」
+    // （先試拆開，再試整串當神明名，不然「鹿港天后宮」會變成全台所有媽祖廟）
+    const split = t => t.length >= 4 && [...Array(t.length - 3)].some((_, i) => tok(t.slice(0, i + 2)) && tok(t.slice(i + 2)));
+    // 整串當神明名：拿掉神明字之後只剩「宮、廟、菩薩、娘娘…」這類字才算（「天后宮」算，「鹿港天后宮」不算）
+    const pureGod = t => { const re = (GOD_GROUPS.find(([, r]) => r.test(t)) || [])[1];
+      return !!re && /^[宮廟殿寺堂壇府祠觀巖岩菩薩正神娘爺公媽婆大帝元帥祖師聖君王尊佛老三上金牟尼]*$/.test(t.replace(new RegExp(re.source, "g"), "")) && isGod(t); };
+    const ok = t => H.includes(t) || split(t) || pureGod(t);
+    return norm(q).split(/\s+/).filter(Boolean).every(ok);
   }
   function godGroup(name) {
     if (!name) return "";

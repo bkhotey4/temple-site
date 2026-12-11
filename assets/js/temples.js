@@ -24,6 +24,31 @@
     try { const O = await pOsm; O.rows.forEach(r => { r.osm = true; rows.push(r); }); osmCount = O.rows.length; } catch (e) { console.warn("沒有社群資料", e); }
   }
   const where = r => (r[F.address] || ((r[F.county] || "") + (r[F.district] || "")));
+  // 大家常搜的知名宮廟：搜尋時排前面，並加上俗稱（名冊上的名字常是「財團法人…」或沒寫地名）
+  const FAMOUS = {
+    "1770679": "艋舺龍山寺 萬華龍山寺", "1753468": "鹿港龍山寺", "1759946": "台南大天后宮 大媽祖廟", "1757189": "祀典武廟 台南武廟 大關帝廟",
+    "1752271": "北港朝天宮 北港媽祖", "1764851": "大甲鎮瀾宮 大甲媽祖", "1753158": "新港奉天宮 新港媽祖", "1758983": "行天宮 恩主公廟",
+    "1771286": "南鯤鯓代天府 王爺總廟", "1764324": "東港東隆宮 東港迎王", "1764986": "松山慈祐宮 松山媽祖", "1764026": "關渡宮 關渡媽祖",
+    "1770084": "白沙屯拱天宮 白沙屯媽祖", "1748087": "鹿耳門天后宮", "1754721": "鹿耳門聖母廟", "1766999": "木柵指南宮 貓空指南宮 仙公廟",
+    "1748975": "霞海城隍廟 迪化街城隍廟 月老", "1753162": "大龍峒保安宮", "1756124": "竹山紫南宮 發財金", "1756525": "北港武德宮 財神廟",
+    "1768611": "西螺福興宮 太平媽", "1770853": "彰化元清觀 天公廟", "1764027": "三峽祖師廟 三峽長福巖", "1767274": "學甲慈濟宮 上白礁",
+    "1748399": "麻豆代天府", "1766323": "鹿港天后宮 鹿港媽祖", "1755460": "鹿港新祖宮", "1748245": "新竹都城隍廟 新竹城隍廟",
+    "1768693": "嘉義城隍廟", "1760718": "澎湖天后宮 媽宮", "1756814": "彰化南瑤宮", "1764989": "日月潭文武廟",
+    "1769275": "台南天壇 天公廟", "1748892": "松山慈惠堂", "1753502": "台北天后宮 西門町天后宮", "1746821": "旗津天后宮",
+    "1748447": "中台禪寺", "1749893": "淡水清水巖 淡水祖師廟", "1748034": "北埔慈天宮", "1756180": "烘爐地南山福德宮 烘爐地土地公"
+  };
+  const hay = r => r[F.name] + " " + where(r) + " " + (r[F.god] || "") + " " + (r.g || "") + (FAMOUS[r[F.id]] ? " " + FAMOUS[r[F.id]] : "");
+  // 搜尋結果排序：知名宮廟 > 名字完全一樣 > 名字開頭 > 名字裡有 > 其他（例如只對到地區或神明）
+  const rank = (list, q) => {
+    const N = x => String(x || "").replace(/台/g, "臺").replace(/^(財團法人)?(臺灣省)?/, "");
+    const ws = q.split(/\s+/).filter(Boolean).map(N);
+    const sc = r => {
+      const n = N(r[F.name]), al = N(FAMOUS[r[F.id]] || "").split(" "); let v = al[0] ? 100 : 0;
+      for (const w of ws) v += n === w || al.includes(w) ? 30 : n.startsWith(w) ? 12 : n.includes(w) || al.some(a => a.includes(w)) ? 6 : 0;
+      return v + (/財團法人/.test(r[F.name]) ? 2 : 0) + (r.osm ? 0 : 1);
+    };
+    return list.map((r, i) => [r, sc(r), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]);
+  };
   $("temple-count").textContent = `（${regCount.toLocaleString()} 間）`;
   $("osm-count").textContent = osmCount ? `（${osmCount.toLocaleString()} 處）` : "";
   if (!osmCount) $("show-osm").closest("label").hidden = true;
@@ -136,8 +161,9 @@
   function run() {
     const q = $("tq").value.trim().replace(/台/g, "臺"), c = $("t-county").value, g = $("t-god").value;
     const showOsm = $("show-osm").checked;
-    const hit = rows.filter(r => (showOsm || !r.osm) && (!c || r[F.county] === c) && (!g || r.g === g) &&
-      (!q || T.matchQ(r[F.name] + " " + where(r) + " " + (r[F.god] || "") + " " + (r.g || ""), r[F.god], q)));
+    let hit = rows.filter(r => (showOsm || !r.osm) && (!c || r[F.county] === c) && (!g || r.g === g) &&
+      (!q || T.matchQ(hay(r), r[F.god], q)));
+    if (q) hit = rank(hit, q);
     const filtered = !!(q || c || g);
     if (map.getSource("temples")) {
       map.getSource("temples").setData(toGeo(filtered ? hit : rows));
@@ -158,7 +184,6 @@
   };
   // 找不到時給幾個方向：拿掉篩選、打開社群資料、名字很像的廟、Google 地圖
   function suggest(q, c, g, showOsm) {
-    const hay = r => r[F.name] + " " + where(r) + " " + (r[F.god] || "") + " " + (r.g || "");
     const count = (useOsm, cc, gg) => rows.filter(r => (useOsm || !r.osm) && (!cc || r[F.county] === cc) && (!gg || r.g === gg) && (!q || T.matchQ(hay(r), r[F.god], q))).length;
     const tips = [];
     if (c && count(showOsm, "", g)) tips.push(`<button class="chip" data-sg="county">拿掉「${T.esc(c)}」（${count(showOsm, "", g)} 間）</button>`);
