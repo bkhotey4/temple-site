@@ -100,5 +100,41 @@
     map.fitBounds(b, Object.assign({ padding: 60, maxZoom: 15.5, pitch: 50, bearing: -15, duration: 0 }, opts));
   }
 
-  window.MapUtil = { loadLib, whenVisible, createMap, topView, tiltView, taiwanView, islandsView, fitPoints, onStyle, TAIWAN, TW_BOUNDS, TW_ALL, twBounds };
+  // 標籤避讓：很多活動擠在一起時，重疊的標籤縮成小圓點（只留圖示），點一下照樣跳出說明。
+  // pri 越小越重要（進行中的真實活動最先放），每次移動、縮放後重新排。
+  function addLabel(map, marker, pri) {
+    const L = map.__labels || (map.__labels = []);
+    const el = marker.getElement();
+    el.style.zIndex = String(Math.max(1, 100 - pri));
+    if (!el.title) el.title = el.dataset.full || el.textContent;
+    L.push({ el, pri });
+    if (!map.__lblRun) {
+      let raf = 0;
+      map.__lblRun = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
+        const placed = [];
+        const items = map.__labels.slice().sort((a, b) => a.pri - b.pri);
+        for (const x of items) {
+          x.el.classList.remove("mk-dot");
+          if (x.el.style.display === "none") continue;
+          let r = x.el.getBoundingClientRect();
+          if (!r.width) continue;
+          if (placed.some(p => r.left < p.right + 2 && r.right > p.left - 2 && r.top < p.bottom + 2 && r.bottom > p.top - 2)) {
+            x.el.classList.add("mk-dot"); r = x.el.getBoundingClientRect();
+          }
+          placed.push(r);
+        }
+      }); };
+      map.on("moveend", map.__lblRun); map.on("load", map.__lblRun); map.on("resize", map.__lblRun);
+    }
+    map.__lblRun();
+  }
+  // 標籤元素：圖示 + 文字（縮成圓點時只留圖示）
+  function labelEl(cls, icon, text) {
+    const el = document.createElement("div"); el.className = cls;
+    el.dataset.full = icon + " " + text;
+    el.innerHTML = `<span class="mk-ic">${icon}</span><span class="mk-tx"> ${T.esc(text)}</span>`;
+    return el;
+  }
+
+  window.MapUtil = { addLabel, labelEl, loadLib, whenVisible, createMap, topView, tiltView, taiwanView, islandsView, fitPoints, onStyle, TAIWAN, TW_BOUNDS, TW_ALL, twBounds };
 })();

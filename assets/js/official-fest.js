@@ -45,7 +45,7 @@
         ${x.desc ? `<div class="gf-desc">${T.esc(x.desc.slice(0, 70))}${x.desc.length > 70 ? "…" : ""}</div>` : ""}
         <div class="gf-acts">
           ${x.url ? `<a class="link-btn" href="${T.esc(x.url)}" target="_blank" rel="noopener">${x.curated ? "資料來源" : "官方資訊"} ›</a>` : ""}
-          ${x.templeId ? `<a class="link-btn" href="temple.html?id=${encodeURIComponent(x.templeId)}">⛩️ 廟頁</a>` : ""}
+          ${x.templeId ? `<a class="link-btn" href="temple.html?id=${encodeURIComponent(x.templeId)}">🛕 廟頁</a>` : ""}
           ${opts.map && x.lat ? `<button class="link-btn" data-gf-fly="${T.esc(x.id)}">🗺️ 地圖</button>` : ""}
           <button class="link-btn" data-gf-ics="${T.esc(x.id)}">📅 提醒我</button>
         </div></div></li>`;
@@ -69,7 +69,7 @@
         <ul class="gf-list">${d.pending.map(p => `<li class="gf-item"><div class="gf-date"><b>待公告</b></div><div class="grow"><b>${T.esc(p.name)}</b><br>
           <span class="muted">${T.esc(p.city)}</span><div class="gf-desc">${T.esc(p.when)}</div>
           <div class="gf-acts"><a class="link-btn" href="${T.esc(p.url)}" target="_blank" rel="noopener">資料來源 ›</a>
-          ${p.templeId ? `<a class="link-btn" href="temple.html?id=${encodeURIComponent(p.templeId)}">⛩️ 廟頁</a>` : ""}</div>
+          ${p.templeId ? `<a class="link-btn" href="temple.html?id=${encodeURIComponent(p.templeId)}">🛕 廟頁</a>` : ""}</div>
           <div class="muted" style="font-size:.8rem">${T.esc(p.srcName || "")}</div></div></li>`).join("")}</ul>` : ""}
       ${d.items.length > list.length ? `<p class="muted">還有 ${d.items.length - list.length} 個，見 <a href="calendar.html#gov-fest">神明生日行事曆</a>。</p>` : ""}
       <p class="muted" style="font-size:.85rem">資料來源：<a href="${T.esc(d.sourceUrl)}" target="_blank" rel="noopener">${T.esc(d.source)}</a>（${T.esc(d.license)}），
@@ -90,14 +90,14 @@
   let markers = [];
   function addMarkers(map, items) {
     markers = items.filter(x => x.lat).map(x => {
-      const el = document.createElement("div"); el.className = "marker-gf"; el.textContent = "🎉 " + x.name.replace(/^\d{4}\s*/, "").slice(0, 10);
+      const el = MapUtil.labelEl("marker-gf", "🎉", x.name.replace(/^\d{4}\s*/, "").slice(0, 10));
       const pop = new maplibregl.Popup({ offset: 16 }).setHTML(`<b>${T.esc(x.name)}</b><br>${range(x)}<br>${T.lunar(x.s).text}<br>
         <span class="muted">${x.curated ? "本站查證：" + T.esc(x.basis || "") : "官方公告（交通部觀光署）"}</span>${x.url ? `<br><a href="${T.esc(x.url)}" target="_blank" rel="noopener">${x.curated ? "資料來源" : "官方資訊"} ›</a>` : ""}`);
       const m = new maplibregl.Marker({ element: el }).setLngLat([x.lng, x.lat]).setPopup(pop).addTo(map);
-      m._gf = x.id; return m;
+      m._gf = x.id; if (MapUtil.addLabel) MapUtil.addLabel(map, m, 20); return m;
     });
     const t = document.getElementById("show-gf");
-    if (t) { t.onchange = () => markers.forEach(m => (m.getElement().style.display = t.checked ? "" : "none"));
+    if (t) { t.onchange = () => { markers.forEach(m => (m.getElement().style.display = t.checked ? "" : "none")); if (map.__lblRun) map.__lblRun(); };
       const c = document.getElementById("gf-count"); if (c) c.textContent = `(${markers.length})`; }
   }
   window.OfficialFest = { load, render, range };

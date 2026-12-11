@@ -21,10 +21,9 @@
 
   for (const ev of events) {
     const st = T.eventStatus(ev);
-    const el = document.createElement("div");
-    el.className = "marker-temple " + st.key + (ev.demo ? " demo" : "");
     // 範例活動標「範例」、灰色，避免和同一天、同一區的真實活動（例如安南區元宵）搞混
-    el.textContent = (ev.demo ? "🧪 範例｜" : st.key === "live" ? "🔴 " : "🏮 ") + ev.temple.name.replace(/（.*?）/, "");
+    const el = MapUtil.labelEl("marker-temple " + st.key + (ev.demo ? " demo" : ""),
+      ev.demo ? "🧪" : st.key === "live" ? "🔴" : "🏮", (ev.demo ? "範例｜" : "") + ev.temple.name.replace(/（.*?）/, ""));
     const s = new Date(ev.start);
     const popup = new maplibregl.Popup({ offset: 18 }).setHTML(`
       <b>${T.esc(ev.title)}</b><br>
@@ -32,7 +31,9 @@
       ${T.solarText(s)}　${T.lunar(s).text}<br>
       <span class="badge ${st.key}">${st.label}</span>${ev.demo ? ' <span class="badge demo">示範資料・不是真的活動</span>' : ""}<br>
       <a href="event.html?id=${encodeURIComponent(ev.id)}${keepNow()}">看活動詳情 ›</a>`);
-    new maplibregl.Marker({ element: el }).setLngLat([ev.temple.lng, ev.temple.lat]).setPopup(popup).addTo(map);
+    const mk = new maplibregl.Marker({ element: el }).setLngLat([ev.temple.lng, ev.temple.lat]).setPopup(popup).addTo(map);
+    // 先放真實活動（進行中 > 即將 > 結束），範例活動最後
+    MapUtil.addLabel(map, mk, (ev.demo ? 40 : 0) + ({ live: 0, soon: 2, done: 30, cancelled: 30, postponed: 30 }[st.key] ?? 5));
   }
 
   // 全台民俗慶典（觀光署公開資料）
@@ -142,7 +143,7 @@
   // 🕘 最近看過的活動和廟（只存在這支手機）
   const rc = T.store.get("recent", []).slice(0, 6), rEl2 = document.getElementById("recent");
   if (rc.length && rEl2) {
-    rEl2.innerHTML = `<span class="muted">🕘 最近看過</span>` + rc.map(x => `<a class="chip" href="${x.type === "event" ? "event.html" : "temple.html"}?id=${encodeURIComponent(x.id)}">${x.type === "event" ? "🏮" : "⛩️"} ${T.esc(x.name)}</a>`).join("");
+    rEl2.innerHTML = `<span class="muted">🕘 最近看過</span>` + rc.map(x => `<a class="chip" href="${x.type === "event" ? "event.html" : "temple.html"}?id=${encodeURIComponent(x.id)}">${x.type === "event" ? "🏮" : "🛕"} ${T.esc(x.name)}</a>`).join("");
     rEl2.hidden = false;
   }
 
@@ -170,7 +171,7 @@
     if (b && ty.season) {
       const t = T.taisui(ty.year), a = document.createElement("a");
       a.className = b.className; a.href = "guide.html#taisui"; a.id = "taisui-banner";
-      a.innerHTML = `<span style="font-size:1.8rem">🐉</span><span><b>${t.year} ${t.animal}年安太歲</b>　屬${t.animal}、屬${t.chong}的人<br>
+      a.innerHTML = `<span style="font-size:1.8rem">${{ 鼠: "🐭", 牛: "🐮", 虎: "🐯", 兔: "🐰", 龍: "🐲", 蛇: "🐍", 馬: "🐴", 羊: "🐑", 猴: "🐵", 雞: "🐔", 狗: "🐶", 豬: "🐷" }[t.animal] || "🧧"}</span><span><b>${t.year} ${t.animal}年安太歲</b>　屬${t.animal}、屬${t.chong}的人<br>
         <span class="muted">哪些年次、什麼時候去、要注意什麼 ›</span></span>`;
       b.after(a);
     }

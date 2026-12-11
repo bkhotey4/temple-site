@@ -61,7 +61,7 @@
 
     <section class="card">
       <p class="muted">以上為台灣常見的民間習俗整理，僅供參考，各廟、各地做法不同。</p>
-      <div class="btn-row"><a class="btn" href="index.html">⛩️ 找附近的廟</a><a class="btn ghost" href="routes.html">🗺️ 排參拜路線</a></div>
+      <div class="btn-row"><a class="btn" href="index.html">🛕 找附近的廟</a><a class="btn ghost" href="routes.html">🗺️ 排參拜路線</a></div>
     </section>`;
 
   function taisuiHtml() {

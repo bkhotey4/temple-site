@@ -7,7 +7,7 @@
   // 依參拜日期新到舊排（舊紀錄只有「2026/12/8」這種文字，用文字字串排會把 12 月排在 2 月前面）
   const when = v => v.ts || Date.parse(String(v.date || "").replace(/\//g, "-")) || 0;
   const counties = [...new Set(all.map(v => v.county).filter(Boolean))];
-  const MEDALS = [[1, "🌱", "初次參拜"], [5, "🏮", "五廟巡禮"], [10, "⛩️", "十廟達人"], [30, "🐉", "三十廟"], [100, "👑", "百廟大師"]];
+  const MEDALS = [[1, "🌱", "初次參拜"], [5, "🏮", "五廟巡禮"], [10, "🛕", "十廟達人"], [30, "🐉", "三十廟"], [100, "👑", "百廟大師"]];
   const C_MEDALS = [[3, "🚗", "跑 3 縣市"], [10, "🗾", "跑 10 縣市"], [22, "🇹🇼", "全台走透透"]];
   const shareText = `我在「廟會通」已經參拜過 ${n} 間廟、${counties.length} 個縣市了！🙏`;
   const shareUrl = T.baseUrl() + "index.html";
@@ -21,7 +21,7 @@
       <div class="btn-row">
         <a class="btn line" href="${T.lineShareUrl(shareUrl, shareText)}" target="_blank" rel="noopener">分享我的足跡到 LINE</a>
         ${n ? `<button class="btn ghost" id="fp-card">🖼️ 做成圖卡分享</button>` : ""}
-        <a class="btn ghost" href="index.html">⛩️ 找下一間廟</a>
+        <a class="btn ghost" href="index.html">🛕 找下一間廟</a>
       </div>
     </section>
     ${n ? `<div class="side"><section class="card"><h2>🗺️ 足跡地圖</h2><div id="map" class="map"></div></section></div>` : ""}

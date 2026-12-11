@@ -44,7 +44,7 @@ def page(title, desc, body, canonical):
   .dir-list small {{ color: var(--muted); }} section[id] {{ scroll-margin-top: 70px; }} .chips a {{ display: inline-block; margin: 3px 4px 3px 0; padding: 4px 10px; border-radius: 99px; background: #f3e6d8; text-decoration: none; color: inherit; }}</style>
 </head>
 <body>
-  <header class="topbar"><a href="../index.html">‹ 全台地圖</a><h1>⛩️ 寺廟目錄</h1></header>
+  <header class="topbar"><a href="../index.html">‹ 全台地圖</a><h1>🛕 寺廟目錄</h1></header>
   <main class="wrap">{body}</main>
   <footer><p>資料來源：內政部全國宗教資訊系統（寺廟登記），每月更新；更新日期 {escape(str(D.get("updatedAt", "")))}。</p>
   <p><a href="../index.html">回全台地圖</a>・<a href="index.html">全部縣市</a></p></footer>

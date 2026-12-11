@@ -359,6 +359,9 @@ select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .gf-desc { font-size: .92rem; color: var(--muted); margin-top: 2px; }
 .gf-acts { margin-left: -10px; }
 .marker-gf { background: #1f4fa8; color: #fff; border: 2px solid #fff; border-radius: 12px; padding: 3px 8px; font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.35); cursor: pointer; }
+/* 標籤重疊時縮成小圓點（只留圖示） */
+.mk-dot { padding: 2px 4px !important; border-radius: 50% !important; font-size: 12px !important; }
+.mk-dot .mk-tx { display: none; }
 .offline-bar { background: #4a4a4a; color: #fff; text-align: center; padding: 8px 12px; font-weight: 700; }
 /* 公告新鮮度、官方來源 */
 .fresh { background: #eef5ee; border-left: 5px solid var(--ok); border-radius: 0 12px 12px 0; padding: 10px 14px; margin: 0 0 14px; line-height: 1.7; }
@@ -460,3 +463,6 @@ main#app { min-height: calc(100vh - 120px); }
 .timeline .stop-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin-left: -10px; }
 .timeline .stop-acts a.nav { padding: 8px 10px; min-height: 44px; display: inline-flex; align-items: center; }
 .traffic-item.done { opacity: .6; }
+/* 手機窄螢幕：首頁標題只留「廟會通」，不要被截成「廟會通｜…」 */
+@media (max-width: 440px) { .h1-sub { display: none; } }
+.nw { white-space: nowrap; }

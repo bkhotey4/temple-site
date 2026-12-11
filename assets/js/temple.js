@@ -76,14 +76,14 @@
   app.innerHTML = `
     <section class="card hero">
       <p class="temple">📍 ${T.esc(r[F.county] || "")}${T.esc(r[F.district] || "")}</p>
-      <h2>${r.osm ? "🟣" : "⛩️"} ${T.esc(name)}</h2>
+      <h2>${r.osm ? "🟣" : "🛕"} ${T.esc(name)}</h2>
       ${r[F.god] ? `<span class="badge">主祀 ${T.esc(r[F.god])}</span>` : ""}
       ${r[F.religion] ? `<span class="badge">${T.esc(r[F.religion])}</span>` : ""}
       ${r.osm ? '<span class="badge osm">社群資料・政府名冊查無</span>' : `<span class="badge soon">${T.esc(r[F.registration])}</span>`}
       <p style="margin-top:10px">${T.esc(r[F.address] || "（沒有地址資料）")}</p>
       <div class="btn-row">
         <a class="btn" href="${hasXY ? T.navUrl(r[F.lat], r[F.lng]) : mapQuery}" target="_blank" rel="noopener">🧭 導航過去</a>
-        ${phone ? `<a class="btn ghost" href="tel:${T.esc(phone.replace(/[^0-9+]/g, ""))}">📞 ${T.esc(phone)}</a>` : `<a class="btn ghost" href="${mapQuery}" target="_blank" rel="noopener">🔎 Google 地圖</a>`}
+        ${phone ? `<a class="btn ghost" href="tel:${T.esc(phone.replace(/[^0-9+]/g, ""))}">📞 <span class="nw">${T.esc(phone)}</span></a>` : `<a class="btn ghost" href="${mapQuery}" target="_blank" rel="noopener">🔎 Google 地圖</a>`}
         <a class="btn line" href="${T.lineShareUrl(url, name)}" target="_blank" rel="noopener">分享到 LINE</a>
         <button class="btn ghost" id="btn-copy">📋 複製連結</button>
       </div>
@@ -136,7 +136,7 @@
     </section>
 
     ${near.length ? `<section class="card">
-      <h2>⛩️ 附近的廟</h2>
+      <h2>🛕 附近的廟</h2>
       <ul class="temple-list">${near.map(o => `<li><a href="temple.html?id=${encodeURIComponent(o.x[F.id])}"><b>${T.esc(o.x[F.name])}</b></a>
         <span class="badge">${T.esc(o.x[F.god] || "—")}</span><br><span class="dist">📍 ${T.distText(o.d)}</span>
         <span class="muted">${T.esc(o.x[F.address])}</span></li>`).join("")}</ul>
@@ -203,7 +203,7 @@
   try { await MapUtil.loadLib(); }
   catch (e) { mapEl.innerHTML = `<p class="muted" style="padding:12px">地圖載入失敗，請檢查網路後重新整理。</p>`; return; }
   const map = MapUtil.createMap("map", { center: ll, zoom: 15.5, pitch: 55 });
-  const el = document.createElement("div"); el.className = "marker-temple"; el.textContent = "⛩️ " + name;
+  const el = document.createElement("div"); el.className = "marker-temple"; el.textContent = "🛕 " + name;
   new maplibregl.Marker({ element: el }).setLngLat(ll).addTo(map);
   near.forEach(o => {
     const d = document.createElement("div"); d.className = "near-dot"; d.setAttribute("role", "button"); d.tabIndex = 0;
