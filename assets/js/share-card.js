@@ -57,7 +57,7 @@ window.ShareCard = (function () {
     ctx.fillStyle = "#000";
     for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) ctx.fillRect(qx + (k + 2) * cell, qy + (r + 2) * cell, cell, cell);
     ctx.fillStyle = "#2b2118"; ctx.font = `800 ${story ? 48 : 36}px ${FONT}`;
-    ctx.fillText("📱 掃描看神轎在哪・交管・最新公告", cx, qy + qs + gapQ, inner);
+    ctx.fillText(ev.venue ? "📱 掃描看節目表・交管・最新公告" : "📱 掃描看神轎在哪・交管・最新公告", cx, qy + qs + gapQ, inner);
     ctx.fillStyle = "#fff"; ctx.font = `700 ${story ? 36 : 28}px ${FONT}`;
     ctx.fillText("廟會通" + (ev.demo ? "（範例）" : ""), cx, H - M + (M - (story ? 36 : 28)) / 2, inner);
     return c;

@@ -7,7 +7,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261212c">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261212d">
   <style>
     body { background: #fff; }
     .poster { max-width: 680px; margin: 20px auto; padding: 32px; border: 12px double var(--brand); text-align: center; }
@@ -32,9 +32,9 @@
   </div>
   <div class="poster" id="poster">載入中…</div>
   <script src="assets/vendor/qrcode.js"></script>
-  <script src="assets/js/config.js?v=20261212c"></script>
-  <script src="assets/js/common.js?v=20261212c"></script>
-  <script src="assets/js/share-card.js?v=20261212c"></script>
+  <script src="assets/js/config.js?v=20261212d"></script>
+  <script src="assets/js/common.js?v=20261212d"></script>
+  <script src="assets/js/share-card.js?v=20261212d"></script>
   <script>
   (async function () {
     const box = document.getElementById("poster");
@@ -52,7 +52,7 @@
       <div class="date">${T.solarText(s)}${T.shortDate(s) !== T.shortDate(e) ? " ～ " + T.shortDate(e) : ""}</div>
       <div class="lunar">${T.lunar(s).text}</div>
       <img src="${qr.createDataURL(10, 2)}" alt="QR code">
-      <div class="scan">📱 手機掃描<small>看時間表・路線地圖・交通管制・最新公告</small></div>
+      <div class="scan">📱 手機掃描<small>${ev.venue ? "看節目表・活動地點・交通管制・最新公告" : "看時間表・路線地圖・交通管制・最新公告"}</small></div>
       <div class="foot">${T.esc(url)}<br>${T.esc(ev.credit || "")}</div>`;
     const $ = id => document.getElementById(id);
     $("card-sq").disabled = $("card-story").disabled = false;
