@@ -220,6 +220,9 @@
   const line = T.routeLine(legs);
   await T.afterPaint();
   const map = MapUtil.createMap("map", { center: [ev.temple.lng, ev.temple.lat], zoom: 14, pitch: 55 });
+  // 拉遠看整條路線時，供餐／廁所圖示縮小，不要蓋住停駕點
+  const farPoi = () => map.getContainer().classList.toggle("poi-far", map.getZoom() < 14.5);
+  map.on("zoomend", farPoi); map.on("load", farPoi);
   const fitRoute = (o) => MapUtil.fitPoints(map, line.concat((ev.pois || []).map(p => [p.lng, p.lat])), o);
   fitRoute();
   MapUtil.onStyle(map, () => {
@@ -243,7 +246,7 @@
     if (V && idx > 0 && s.lat === stops[0].lat && s.lng === stops[0].lng) return;   // 定點活動：同一個地點只畫一個標記
     const el = document.createElement("div");
     el.className = "marker-stop" + (s.adj < nowT && pos && idx < pos.idx ? " passed" : "");
-    el.textContent = idx + 1;
+    el.textContent = idx + 1; el.style.zIndex = "3";   // 停駕點蓋在供餐、廁所圖示上面，號碼才不會被擋住
     const mk = new maplibregl.Marker({ element: el }).setLngLat([s.lng, s.lat]).setPopup(new maplibregl.Popup({ offset: 20 }).setHTML(`
       <b>${idx + 1}. ${T.esc(s.name)}</b><br>預計 ${T.timeText(s.adj)}${multi ? "（" + T.shortDate(s.adj) + "）" : ""}<br>
       ${s.note ? T.esc(s.note) + "<br>" : ""}<a href="${T.navUrl(s.lat, s.lng)}" target="_blank" rel="noopener">🧭 開導航</a>`)).addTo(map);
@@ -252,13 +255,13 @@
   const ICON = { food: "🍱", toilet: "🚻", parking: "🅿️", firstaid: "⛑️", water: "🚰" };
   (ev.pois || []).forEach(p => {
     const el = document.createElement("div");
-    el.className = "marker-poi"; el.textContent = ICON[p.type] || "📍";
+    el.className = "marker-poi"; el.textContent = ICON[p.type] || "📍"; el.style.zIndex = "1";
     new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).setPopup(new maplibregl.Popup({ offset: 14 }).setHTML(`
       <b>${T.esc(p.name)}</b><br>${p.note ? T.esc(p.note) + "<br>" : ""}<a href="${T.navUrl(p.lat, p.lng)}" target="_blank" rel="noopener">🧭 開導航</a>`)).addTo(map);
   });
   let palMarker = null;
   if (pos && pos.lngLat) {
-    const el = document.createElement("div"); el.className = "marker-palanquin"; el.textContent = "🛕";
+    const el = document.createElement("div"); el.className = "marker-palanquin"; el.textContent = "🛕"; el.style.zIndex = "5";
     palMarker = new maplibregl.Marker({ element: el }).setLngLat(pos.lngLat).setPopup(new maplibregl.Popup({ offset: 24 }).setHTML(`<b>神轎預估位置</b><br>${T.esc(pos.text)}`)).addTo(map);
     const btn = document.getElementById("btn-findme");
     if (btn) btn.onclick = () => {
