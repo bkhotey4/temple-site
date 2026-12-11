@@ -145,7 +145,7 @@
     <div id="ex-warn"></div>
     <div id="ex-sources"></div>
     ${off || V || !stops.length ? "" : `<details class="card along" id="along">
-      <summary><h2 style="display:inline">⛩️ 沿途可以順道參拜的廟</h2></summary>
+      <summary><h2 style="display:inline">🛕 沿途可以順道參拜的廟</h2></summary>
       <p class="muted">遶境路線旁 300 公尺內、政府寺廟名冊上的廟，依神轎經過的順序排列。</p>
       <div id="along-list" class="muted">載入中…</div>
     </details>`}
@@ -162,7 +162,7 @@
     </section>` : ""}
 
     <section class="card ex-practical">
-      <h2>⛩️ 宮廟資訊</h2>
+      <h2>🛕 宮廟資訊</h2>
       <p>📍 ${T.esc(ev.temple.address || "")}</p>
       <div class="btn-row">
         <a class="btn" href="${T.navUrl(ev.temple.lat, ev.temple.lng)}" target="_blank" rel="noopener">🧭 導航到廟</a>

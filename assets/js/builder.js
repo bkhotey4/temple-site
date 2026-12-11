@@ -119,14 +119,14 @@
     <div class="side"><section class="card"><h2>📍 地圖</h2>
       <div id="pick-hint" class="eta-box" style="display:none"></div>
       <div id="map" class="map"></div>
-      <div class="legend"><i>⛩️ 廟</i><i>數字＝停駕順序</i><i>可以拖曳標記微調位置</i></div></section></div>`;
+      <div class="legend"><i>🛕 廟</i><i>數字＝停駕順序</i><i>可以拖曳標記微調位置</i></div></section></div>`;
 
   const inp = (k, v, ph, type) => `<input class="in" data-k="${k}" type="${type || "text"}" value="${T.esc(v ?? "")}" placeholder="${T.esc(ph || "")}">`;
   const pickBtn = (kind, i, has) => `<button class="btn small ${has ? "ghost" : ""}" data-pick="${kind}" data-i="${i ?? ""}">${has ? "📍 改位置" : "📍 在地圖上點"}</button>`;
 
   function renderTemple() {
     const t = S.temple;
-    document.getElementById("sec-temple").innerHTML = `<h2>⛩️ 廟的資料</h2>
+    document.getElementById("sec-temple").innerHTML = `<h2>🛕 廟的資料</h2>
       <label class="field">廟名（打字會出現名冊上的廟）
         <input class="in" id="t-search" data-k="temple.name" value="${T.esc(t.name)}" placeholder="例如：安南示範宮" autocomplete="off"></label>
       <ul id="t-sug" class="sug"></ul>
@@ -588,7 +588,7 @@
   function drawMap() {
     markers.forEach(m => m.remove()); markers = [];
     const t = S.temple;
-    if (t.lat) mk("⛩️ " + T.esc(t.name || "廟"), "marker-temple", [t.lng, t.lat], (lng, lat) => { Object.assign(t, { lng, lat }); T.store.set(SKEY, S); });
+    if (t.lat) mk("🛕 " + T.esc(t.name || "廟"), "marker-temple", [t.lng, t.lat], (lng, lat) => { Object.assign(t, { lng, lat }); T.store.set(SKEY, S); });
     S.stops.forEach((s, i) => { if (s.lat) mk(String(i + 1), "marker-stop", [s.lng, s.lat], (lng, lat) => { Object.assign(s, { lng, lat }); T.store.set(SKEY, S); drawLine(); }); });
     S.pois.forEach(p => { if (p.lat) mk((POI[p.type] || "📍").split(" ")[0], "marker-poi", [p.lng, p.lat], (lng, lat) => { Object.assign(p, { lng, lat }); T.store.set(SKEY, S); }); });
     drawLine();

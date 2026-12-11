@@ -29,7 +29,7 @@
   if (!osmCount) $("show-osm").closest("label").hidden = true;
   $("t-updated").textContent = "名冊共 " + regCount.toLocaleString() + " 筆" + (D.updatedAt ? `，${T.solarText(new Date(D.updatedAt + "T12:00:00+08:00"))} 下載（每月更新）` : "");
   // 標題和搜尋框的數字跟著資料走（資料更新後不用改 HTML）
-  const th = document.querySelector("#temple-finder h2"); if (th) th.textContent = `⛩️ 全台寺廟查詢（${regCount.toLocaleString()} 間）`;
+  const th = document.querySelector("#temple-finder h2"); if (th) th.textContent = `🛕 全台寺廟查詢（${regCount.toLocaleString()} 間）`;
   const sq = $("q"); if (sq) sq.placeholder = `🔍 搜尋全台 ${(regCount / 10000).toFixed(1)} 萬間寺廟、地區、神明…`;
 
   // 下拉選單：縣市依數量排序、神明取前 40 名
@@ -106,7 +106,7 @@
     if (r[F.lng] == null) return;
     hl.setLngLat([r[F.lng], r[F.lat]]).addTo(map);
     const pp = new maplibregl.Popup({ offset: 10 }).setLngLat([r[F.lng], r[F.lat]]).setHTML(`
-      <b>${r.osm ? "🟣" : "⛩️"} ${T.esc(r[F.name])}</b><br>
+      <b>${r.osm ? "🟣" : "🛕"} ${T.esc(r[F.name])}</b><br>
       ${r.osm ? `<span class="badge osm">社群資料・政府名冊查無</span><br>` : ""}
       主祀：${T.esc(r[F.god] || "—")}<br>
       <span class="pp-addr">${T.esc(where(r))}</span><br>
